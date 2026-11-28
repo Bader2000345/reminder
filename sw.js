@@ -15,7 +15,7 @@ const ADHKAR = (typeof GENERAL_ADHKAR_LIST !== 'undefined' && GENERAL_ADHKAR_LIS
     'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'
 ];
 // ← عند كل تحديث: زد هذا الرقم (مع APP_BUILD في assets/js/updates.js و build في version.json)
-const CACHE = 'mudhakkir-v49';
+const CACHE = 'mudhakkir-v50';
 const DATA = 'mudhakkir-data'; // إعدادات التذكير والنسخة المعتمدة (لا تُحذف عند التحديث)
 // ملفات التطبيق التي تُخزَّن (أضف أي ملف جديد هنا)
 const CSS_FILES = ['01-base', '02-reader-and-palette', '03-home-and-wird', '04-brand-and-effects', '05-viewer-reminders-picker', '06-immersive-and-mobile', '07-design', '08-quran-tools', '09-assistant', '10-atmosphere', '11-refresh', '12-pages', '13-mushaf-and-motion', '14-performance', '15-look', '16-layout', '17-mushaf', '19-feedback', '20-cards', '21-new-look', '22-recite-video'].map(n => `./assets/css/${n}.css`);
@@ -30,6 +30,10 @@ const ICON = './assets/img/icon-192.png', BADGE = './assets/img/badge-96.png';
 // يُعرض التذكير إن تأخر وصول الإشعار حتى ساعة: السيرفر بيلقط المتأخر لحد 30 دقيقة (جدول كل نص ساعة)،
 // وفوقها تأخير خدمة الإشعارات نفسها (TTL نص ساعة). و«shown» بيمنع التكرار.
 const DUE_WINDOW = 60 * 60 * 1000;
+// الإصدار 37 (شكوى أندرويد: الإشعار بيغطّي الشاشة): النص الطويل بيخلّي الإشعار المنبثق يكبر لنص الشاشة وأكتر،
+// فمنقصّو لـ 220 حرف (الذكر كامل بيبين بالتطبيق)
+const IS_ANDROID = /Android/i.test((self.navigator && self.navigator.userAgent) || '');
+const short = (t, n = 220) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
 const dataUrl = name => new URL('__mdk/' + name, self.registration.scope).href;
 
 // ---------- بيانات مشتركة مع الصفحة ----------
@@ -124,7 +128,9 @@ function occurrence(r, now) {
         if (r.repeat === 'once' && r.date !== dayKey(d)) continue;
         if (r.repeat === 'days' && !(r.days || []).includes(d.getDay())) continue;
         const diff = now - d.getTime();
-        if (diff >= 0 && diff < DUE_WINDOW && d.getTime() >= (r.since || 0) - 60000) return d;
+        // الإصدار 37: دقيقة ونص سماح قبل الوقت (ساعة الجوال أحيانًا متأخرة ثواني عن السيرفر، فكانت النبضة
+        // توصل «قبل» الوقت والتذكير ينطنش لحد النبضة الجاية بعد ربع ساعة)
+        if (diff >= -90000 && diff < DUE_WINDOW && d.getTime() >= (r.since || 0) - 60000) return d;
     }
     return null;
 }
@@ -196,8 +202,9 @@ async function checkReminders(now = Date.now()) {
     for (const k of Object.keys(shown)) if (now - shown[k] > 3 * 864e5) delete shown[k];
     await putJSON('shown', shown);
     await Promise.all(fired.map(r => self.registration.showNotification(r.title || 'تذكير', {
-        body: r.text, tag: 'rem-' + r.id, renotify: true, lang: 'ar', dir: 'rtl', icon: ICON, badge: BADGE,
-        requireInteraction: true,
+        body: short(r.text), tag: 'rem-' + r.id, renotify: true, lang: 'ar', dir: 'rtl', icon: ICON, badge: BADGE,
+        // بأندرويد الإشعار «الثابت» بيضل معلّق فوق الشاشة لحد ما تسكّرو (شكوى: بيغطّي الشاشة)، فبس عالكمبيوتر
+        requireInteraction: !IS_ANDROID,
         data: { kind: 'reminder', id: r.id, title: r.title, text: r.text, url: r.url, wird: r.wird, open: r.id === 'friday' || r.kahf ? 'kahf' : undefined },
         actions: reminderActions(r)
     })));
@@ -233,7 +240,7 @@ function showGeneral() {
     do { i = Math.floor(Math.random() * ADHKAR.length); } while (i === lastIdx && ADHKAR.length > 1);
     lastIdx = i;
     return self.registration.showNotification('أذكار عامة', {
-        body: ADHKAR[i], tag: 'general-adhkar', renotify: true, lang: 'ar', dir: 'rtl', icon: ICON, badge: BADGE,
+        body: short(ADHKAR[i]), tag: 'general-adhkar', renotify: true, lang: 'ar', dir: 'rtl', icon: ICON, badge: BADGE,
         actions: GENERAL_ACTIONS, data: { kind: 'general' }
     });
 }
@@ -327,7 +334,10 @@ async function checkUpdateNotice() {
         if (Date.now() - (meta.checkedAt || 0) < 12 * 3600 * 1000) return;
         meta.checkedAt = Date.now();
         await putJSON('update-meta', meta);
-        const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+        // مهلة 6 ثواني: بلاها النت البطيء كان يعلّق النبضة، وأندرويد بيقتل خدمة الخلفية قبل ما يطلع الإشعار
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tm = ctl ? setTimeout(() => ctl.abort(), 6000) : 0;
+        const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).finally(() => clearTimeout(tm));
         if (!res.ok) return;
         const v = await res.json();
         const seen = await getJSON('seen', { build: 0 });
@@ -377,14 +387,15 @@ self.addEventListener('push', event => {
             return;
         }
         const fired = await checkReminders(now);
-        await checkUpdateNotice();
         const state = await getJSON('state', null);
         const generalOn = !state || state.general !== false;
         const minute = new Date(now).getMinutes() % 15;
         const generalSlot = minute <= 3 || minute >= 13;
-        // التذكير طلع، ومو وقت ذكر عام: بيكفي
-        if (fired.length && !generalSlot) return;
-        // الذكر العام بموعده، أو إذا وصلت نبضة بلا تذكير مستحق (حتى ما تكون النبضة صامتة)
-        if (generalOn) await showGeneral();
+        // الذكر العام بموعده، أو إذا وصلت نبضة بلا تذكير مستحق (حتى ما تكون النبضة صامتة).
+        // الإصدار 37: الإشعار أول شي، وفحص التحديث (بالنت) بعدو، حتى ما يأخّر الإشعار أو يضيّعو
+        if (generalOn && (!fired.length || generalSlot)) await showGeneral();
+        // ولا إشعار طلع (الأذكار العامة طافية وما في تذكير): كروم بأندرويد بيطلّع إشعار «الموقع اتحدّث بالخلفية» الغريب، فمنطلّع ذكر
+        else if (!fired.length) await showGeneral();
+        await checkUpdateNotice();
     }));
 });

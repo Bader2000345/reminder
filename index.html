@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- الإصدار 32 (الأمان): المتصفح ما بيشغّل غير سكربتات التطبيق نفسه، وما بيتصل إلا بالسيرفر ومصادر القرآن والتفسير والخطوط.
          فحتى لو انحشر كود بنص ما، ما بيشتغل ولا بيقدر يبعت بيانات لبرّا. أي مصدر جديد (API، خط، صور) لازم ينضاف هون. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob: https://everyayah.com; connect-src 'self' https://everyayah.com https://mudhakkir-push.bader-bm-2000.workers.dev https://api.alquran.cloud https://api.quran.com https://quranenc.com https://cdn.jsdelivr.net https://static.qurancdn.com https://verses.quran.foundation; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://everyayah.com https://cdn.mp3quran.net https://mudhakkir-push.bader-bm-2000.workers.dev https://api.alquran.cloud https://api.quran.com https://quranenc.com https://cdn.jsdelivr.net https://static.qurancdn.com https://verses.quran.foundation; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#F4F3EE">
     <title>مُذكّر | التطبيق الشامل للقرآن الكريم والأذكار</title>
@@ -618,6 +618,15 @@
                         <button type="button" role="radio" aria-checked="false" data-star="5" aria-label="5 نجوم">★</button>
                     </div>
                     <textarea id="fb-text" rows="5" maxlength="1500" placeholder="اكتب ملاحظتك هون…" aria-label="ملاحظتك"></textarea>
+                    <!-- الإصدار 37: صورة شاشة أو فيديو قصير (10 ثواني) حتى نفهم المشكلة أكتر (feedback.js) -->
+                    <span class="fb-label" id="fb-att-label">أرفق صورة أو فيديو <small>(اختياري)</small></span>
+                    <div class="fb-attach" id="fb-attach" aria-labelledby="fb-att-label">
+                        <button type="button" class="fb-att-btn" id="fb-att-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/></svg>صورة</button>
+                        <button type="button" class="fb-att-btn" id="fb-att-vid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>فيديو <small>10 ثواني</small></button>
+                        <input type="file" id="fb-att-img-in" accept="image/*" hidden>
+                        <input type="file" id="fb-att-vid-in" accept="video/*" hidden>
+                    </div>
+                    <div class="fb-att-list" id="fb-att-list" hidden></div>
                     <p class="fb-note">بنبعت معها نسخة التطبيق ونوع جهازك بس، حتى نصلّح الأخطاء أسرع. بلا اسم ولا رقم.</p>
                     <p class="fb-error" id="fb-error" role="alert" hidden></p>
                     <button class="primary-button" type="submit" id="fb-send">إرسال</button>

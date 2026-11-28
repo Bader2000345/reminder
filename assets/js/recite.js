@@ -21,7 +21,10 @@ const Recite = (() => {
         { id: 'minshawi', name: 'محمد صديق المنشاوي', note: 'مجوّد', short: 'المنشاوي', dir: 'Minshawy_Mujawwad_192kbps', kb: 450 },
         { id: 'afasy', name: 'مشاري راشد العفاسي', short: 'العفاسي', dir: 'Alafasy_128kbps', kb: 210 },
         { id: 'sowaid', name: 'أيمن رشدي سويد', short: 'أيمن سويد', dir: 'Ayman_Sowaid_64kbps', kb: 170 },
-        { id: 'ajamy', name: 'أحمد بن علي العجمي', short: 'العجمي', dir: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', kb: 185 }
+        { id: 'ajamy', name: 'أحمد بن علي العجمي', short: 'العجمي', dir: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', kb: 185 },
+        // الإصدار 37: اللحيدان من mp3quran.net (ملف لكل سورة، والموقع بيسمح للتطبيق ياخدو). ما في مصدر آية آية ولا أوقات
+        // للآيات، فبيقرا السورة كاملة من أولها: بلا إضاءة الآية وبلا تقليب الصفحة، وما بيطلع بصنع الفيديو (طلب صاحب التطبيق)
+        { id: 'luhaidan', name: 'محمد اللحيدان', note: 'السورة كاملة', short: 'اللحيدان', surah: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/', kb: 230 }
     ];
     const st = { rid: 'husary', repeat: false };
     try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
@@ -30,6 +33,10 @@ const Recite = (() => {
     const rec = id => RECITERS.find(r => r.id === (id || st.rid)) || RECITERS[0];
     const pad = n => String(n).padStart(3, '0');
     const url = (s, a, rid) => `${BASE}${rec(rid).dir}/${pad(s)}${pad(a)}.mp3`;
+    // القارئ يلي عندو ملف لكل سورة بس (اللحيدان): العنصر بيصير { s, whole: true }
+    const isWhole = rid => !!rec(rid).surah;
+    const surahUrl = (s, rid) => `${rec(rid).surah}${pad(s)}.mp3`;
+    const clock = sec => { sec = Math.max(0, Math.floor(sec || 0)); const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h}:${String(m % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}` : `${m}:${String(sec % 60).padStart(2, '0')}`; };
     const count = s => (QuranIndex.COUNTS[s - 1] || 0);
     const ar = n => Number(n).toLocaleString('ar-EG-u-nu-latn');
     const mb = bytes => (bytes / 1048576 < 10 ? (bytes / 1048576).toFixed(1) : Math.round(bytes / 1048576)).toLocaleString('ar-EG-u-nu-latn');
@@ -58,7 +65,8 @@ const Recite = (() => {
     const au = new Audio(); au.preload = 'auto';
     const pre = new Audio(); pre.preload = 'auto'; pre.muted = true;
     let cur = null, active = false, objUrl = '', token = 0;
-    const itemUrl = (it, rid) => (it.bas ? url(1, 1, rid) : url(it.s, it.a, rid));
+    const itemUrl = (it, rid) => (it.whole ? surahUrl(it.s, rid) : it.bas ? url(1, 1, rid) : url(it.s, it.a, rid));
+    const itemFor = (s, a) => (isWhole() ? { s, whole: true } : { s, a, bas: needsBasmala(s, a) });
     async function srcFor(it) {
         const u = itemUrl(it), hit = await cached(u);
         if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = ''; }
@@ -66,18 +74,20 @@ const Recite = (() => {
         return u;
     }
     function nextOf(it) {
+        if (it.whole) return it.s < 114 ? { s: it.s + 1, whole: true } : null;
         if (it.bas) return { s: it.s, a: it.a };
         if (it.a < count(it.s)) return { s: it.s, a: it.a + 1 };
         if (it.s < 114) { const s = it.s + 1; return { s, a: 1, bas: needsBasmala(s, 1) }; }
         return null;
     }
     function prevOf(it) {
+        if (it.whole) return { s: Math.max(1, it.s - 1), whole: true };
         if (it.bas || it.a === 1) { if (it.s > 1) { const s = it.s - 1; return { s, a: count(s) }; } return { s: 1, a: 1 }; }
         return { s: it.s, a: it.a - 1 };
     }
     // الملف الجاي بينجهّز من هلّق (حتى ما يوقف بين الآيات)
     async function warm(it) {
-        if (!it) return;
+        if (!it || it.whole) return; // ملف السورة كبير: ما منجهّزو سلف
         const u = itemUrl(it);
         if (await cached(u)) return;
         if (pre.src !== u) { pre.src = u; try { pre.load(); } catch (e) {} }
@@ -99,6 +109,13 @@ const Recite = (() => {
         const n = nextOf(cur);
         if (n) playItem(n); else stop();
     });
+    // السورة الكاملة: بدل رقم الآية منعرض الوقت (مثلًا 3:12 من 10:40)
+    let lastSec = -1;
+    au.addEventListener('timeupdate', () => {
+        if (!cur || !cur.whole) return;
+        const s = Math.floor(au.currentTime); if (s === lastSec) return; lastSec = s;
+        const w = $('rc-where'); if (w) w.textContent = whereText(cur);
+    });
     au.addEventListener('play', () => setPlaying(true));
     au.addEventListener('pause', () => setPlaying(false));
     au.addEventListener('error', () => {
@@ -109,16 +126,18 @@ const Recite = (() => {
 
     function start(s, a) {
         s = Math.max(1, Math.min(114, Number(s) || 1)); a = Math.max(1, Math.min(count(s), Number(a) || 1));
+        const it = itemFor(s, a);
         // من برّا المصحف: منفتح المصحف عالصفحة
-        if (typeof Reader !== 'undefined' && !Reader.isOpen()) Reader.openAt(QuranIndex.pageOf(s, a));
-        playItem({ s, a, bas: needsBasmala(s, a) });
+        if (typeof Reader !== 'undefined' && !Reader.isOpen()) Reader.openAt(it.whole ? QuranData.surahStartPage(s) : QuranIndex.pageOf(s, a));
+        if (it.whole && a > 1) Toast.show(`${rec().short} بيقرا السورة كاملة من أولها`, 3200);
+        playItem(it);
     }
     // زر 🎧 بالمصحف: إذا في تلاوة شغّالة بيوقّفها أو بيكمّلها، وإلا بيبلّش من أول آية بالصفحة
     function toggle() {
         if (active && cur) { if (au.paused) au.play().catch(() => {}); else au.pause(); return; }
         const k = typeof Reader !== 'undefined' && Reader.firstKey();
         const [s, a] = k ? k.split(':').map(Number) : [1, 1];
-        playItem({ s, a, bas: needsBasmala(s, a) });
+        playItem(itemFor(s, a));
     }
     function stop() {
         token++;
@@ -132,12 +151,16 @@ const Recite = (() => {
     function setReciter(id) {
         if (!RECITERS.some(r => r.id === id) || id === st.rid) return;
         st.rid = id; save(); paint();
-        if (active && cur) playItem(cur); // نفس الآية بالصوت الجديد
+        // نفس الآية بالصوت الجديد (ومن/لـ اللحيدان: نفس السورة من أولها)
+        if (active && cur) playItem(itemFor(cur.s, cur.whole ? 1 : cur.a));
+        if (isWhole()) Toast.show(`${rec().short}: السورة كاملة، بلا إضاءة الآية`, 3200);
     }
     const step = dir => { if (!cur) return; const n = dir > 0 ? nextOf(cur) : prevOf(cur); if (n) playItem(n); };
 
     // ---------- الشريط (ت1) ----------
-    const whereText = it => (EN ? (it.bas ? `${sn(it.s)} · Basmala` : `${sn(it.s)} · Ayah ${it.a}`)
+    const wholeTime = () => (au.duration && isFinite(au.duration) ? `${clock(au.currentTime)} ${EN ? 'of' : 'من'} ${clock(au.duration)}` : (EN ? 'Whole surah' : 'السورة كاملة'));
+    const whereText = it => (it.whole ? `${sn(it.s)} · ${wholeTime()}`
+        : EN ? (it.bas ? `${sn(it.s)} · Basmala` : `${sn(it.s)} · Ayah ${it.a}`)
         : it.bas ? `${surahName(it.s)} · البسملة` : `${surahName(it.s)} · الآية ${ar(it.a)}`);
     function paint() {
         const bar = $('rc-bar'); if (!bar) return;
@@ -159,7 +182,8 @@ const Recite = (() => {
     // الآية يلي عم تنقرا: بتضوي بالمصحف، والصفحة بتقلب لحالها، وشاشة القفل بتعرف اسمها
     function announce() {
         if (!cur) return;
-        if (typeof Reader !== 'undefined') Reader.playing(cur.bas ? null : `${cur.s}:${cur.a}`, QuranIndex.pageOf(cur.s, cur.a));
+        // السورة الكاملة: المصحف بيروح لأول السورة بس (ما منعرف وين صار الشيخ بعدها)
+        if (typeof Reader !== 'undefined') Reader.playing(cur.bas || cur.whole ? null : `${cur.s}:${cur.a}`, cur.whole ? QuranData.surahStartPage(cur.s) : QuranIndex.pageOf(cur.s, cur.a));
         if (!('mediaSession' in navigator)) return;
         try {
             navigator.mediaSession.metadata = new MediaMetadata({
@@ -208,6 +232,7 @@ const Recite = (() => {
         if (job) { Toast.show('في تنزيل شغّال، استنّى يخلص'); return; }
         if (!hasCaches) { Toast.show('متصفحك ما بيقدر يحفظ التلاوة'); return; }
         if (!navigator.onLine) { Toast.show('بدّك نت لتنزيل التلاوة'); return; }
+        if (isWhole(rid)) return downloadWhole(rid, s);
         const urls = [];
         for (let a = 1; a <= count(s); a++) urls.push(url(s, a, rid));
         if (needsBasmala(s, 1)) urls.push(url(1, 1, rid));
@@ -244,24 +269,69 @@ const Recite = (() => {
         Toast.show(`انحفظت سورة ${surahName(s)} بصوت ${rec(rid).short} ✓`);
         notify();
     }
+    // ملف السورة الكاملة (اللحيدان): ملف واحد كبير، فالتقدّم بالنسبة المئوية حسب الحجم
+    async function downloadWhole(rid, s) {
+        const u = surahUrl(s, rid);
+        job = { rid, s, done: 0, total: 0, pct: true, cancel: false };
+        notify();
+        let ok = false, bytes = 0;
+        try {
+            const cache = await caches.open(STORE);
+            const hit = await cache.match(u);
+            if (hit) { bytes = Number(hit.headers.get('content-length')) || 1; ok = true; }
+            else {
+                const res = await fetch(u);
+                if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+                job.total = Number(res.headers.get('content-length')) || count(s) * rec(rid).kb * 1024;
+                const reader = res.body.getReader(), parts = [];
+                let last = 0;
+                for (;;) {
+                    if (job.cancel) { try { reader.cancel(); } catch (e) {} break; }
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    parts.push(value); bytes += value.length; job.done = bytes;
+                    if (bytes - last > 400 * 1024) { last = bytes; notify(); }
+                }
+                if (!job.cancel) {
+                    const blob = new Blob(parts, { type: 'audio/mpeg' });
+                    await cache.put(u, new Response(blob, { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(blob.size) } }));
+                    ok = true;
+                }
+            }
+        } catch (e) { ok = false; }
+        const cancelled = job.cancel;
+        job = null;
+        if (cancelled) { notify(); return; }
+        if (!ok) { Toast.show('ما كمل التنزيل. تأكد من النت وجرّب كمان مرة', 3600); notify(); return; }
+        (saved[rid] || (saved[rid] = {}))[s] = bytes || 1;
+        persist();
+        try { await navigator.storage?.persist?.(); } catch (e) {}
+        Toast.show(`انحفظت سورة ${surahName(s)} بصوت ${rec(rid).short} ✓`);
+        notify();
+    }
     async function removeSurah(rid, s) {
         if (hasCaches) {
-            try { const c = await caches.open(STORE); await Promise.all(Array.from({ length: count(s) }, (_, k) => c.delete(url(s, k + 1, rid)))); } catch (e) {}
+            try {
+                const c = await caches.open(STORE);
+                if (isWhole(rid)) await c.delete(surahUrl(s, rid));
+                else await Promise.all(Array.from({ length: count(s) }, (_, k) => c.delete(url(s, k + 1, rid))));
+            } catch (e) {}
         }
         if (saved[rid]) { delete saved[rid][s]; persist(); }
         notify();
     }
     function downloadView() {
         const r = rec(), v = qEl('div', 'rc-dl');
-        const lead = qEl('p', 'rc-dl-lead', `سور بصوت ${r.short}${r.note ? ' (' + r.note + ')' : ''}، كل سورة لحالها. بعد التنزيل بتسمعها بلا نت، وبتشتغل بصنع الفيديو كمان.`);
+        const lead = qEl('p', 'rc-dl-lead', `سور بصوت ${r.short}${r.note ? ' (' + r.note + ')' : ''}، كل سورة لحالها. بعد التنزيل بتسمعها بلا نت${r.surah ? '.' : '، وبتشتغل بصنع الفيديو كمان.'}`);
         const list = qEl('div', 'glist rc-dl-list');
         const curS = cur ? cur.s : (typeof Reader !== 'undefined' && Reader.firstKey() ? Number(Reader.firstKey().split(':')[0]) : 0);
         const order = curS ? [curS, ...Array.from({ length: 114 }, (_, k) => k + 1).filter(x => x !== curS)] : Array.from({ length: 114 }, (_, k) => k + 1);
         function row(s) {
             const b = savedBytes(r.id, s), busy = job && job.rid === r.id && job.s === s;
             const est = Math.max(1, count(s) * r.kb * 1024);
-            const sub = EN ? (busy ? `Downloading… ${job.done} of ${job.total}` : b ? `Saved ✓ · ${mb(b)} MB` : `${count(s)} ayat · about ${mb(est)} MB`)
-                : busy ? `جارٍ التنزيل… ${ar(job.done)} من ${ar(job.total)}`
+            const prog = busy ? (job.pct ? (job.total ? `${Math.min(99, Math.round(job.done / job.total * 100))}٪` : '…') : `${job.done} / ${job.total}`) : '';
+            const sub = EN ? (busy ? `Downloading… ${prog}` : b ? `Saved ✓ · ${mb(b)} MB` : `${count(s)} ayat · about ${mb(est)} MB`)
+                : busy ? (job.pct ? `جارٍ التنزيل… ${prog}` : `جارٍ التنزيل… ${ar(job.done)} من ${ar(job.total)}`)
                 : b ? `محفوظة ✓ · ${mb(b)} ميغا` : `${ayat(count(s))} · حوالي ${mb(est)} ميغا`;
             const btn = busy ? 'إلغاء' : b ? 'احذف' : 'نزّل';
             return `<div class="rc-dl-row${b ? ' is-saved' : ''}${busy ? ' is-busy' : ''}" data-s="${s}"><span><strong>${qEsc(sn(s))}${s === curS ? ' <em>هلّق</em>' : ''}</strong><small>${sub}</small></span><button type="button" class="rc-dl-btn" data-act="${busy ? 'cancel' : b ? 'del' : 'get'}">${btn}</button></div>`;
@@ -286,11 +356,11 @@ const Recite = (() => {
     function init() {
         $('rc-pp')?.addEventListener('click', () => { if (!cur) return; if (au.paused) au.play().catch(() => {}); else au.pause(); });
         $('rc-who')?.addEventListener('click', openPicker);
-        $('rc-rep')?.addEventListener('click', () => { st.repeat = !st.repeat; save(); paint(); Toast.show(st.repeat ? 'تكرار الآية: شغّال' : 'تكرار الآية: طافي'); });
+        $('rc-rep')?.addEventListener('click', () => { st.repeat = !st.repeat; save(); paint(); Toast.show(isWhole() ? (st.repeat ? 'تكرار السورة: شغّال' : 'تكرار السورة: طافي') : st.repeat ? 'تكرار الآية: شغّال' : 'تكرار الآية: طافي'); });
         $('rc-x')?.addEventListener('click', stop);
         $('q-recite-dl')?.addEventListener('click', openDownloads);
         addEventListener('resize', () => { if (active) paint(); });
         paint();
     }
-    return { init, start, toggle, stop, setReciter, openPicker, openDownloads, fetchAyah, url, rec, isActive: () => active, RECITERS, get rid() { return st.rid; } };
+    return { init, start, toggle, stop, setReciter, openPicker, openDownloads, fetchAyah, url, rec, isWhole, isActive: () => active, RECITERS, get rid() { return st.rid; } };
 })();

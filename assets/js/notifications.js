@@ -75,6 +75,9 @@ const Notifier = (() => {
     const permission = () => (supported ? Notification.permission : 'unsupported');
     async function ensurePermission() {
         if (supported && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+        // الإصدار 37: منطلب تخزين «دائم»، حتى أندرويد ما يمسح بيانات التذكيرات من خدمة الخلفية لما تقل المساحة
+        // (بلاها التذكير الشخصي ما بيطلع، وبيطلع ذكر عام بدالو)
+        if (permission() === 'granted') { try { navigator.storage?.persist?.(); } catch (e) {} }
         return permission();
     }
     // extra: أزرار الإشعار وبياناته (تعمل فقط عبر الـ Service Worker)
@@ -112,7 +115,10 @@ const InAppReminder = (() => {
         if (showing || !queue.length || !box) return;
         const r = queue.shift(); showing = true;
         box.querySelector('.iar-title').textContent = r.title;
-        box.querySelector('.iar-text').textContent = r.text;
+        const tx = box.querySelector('.iar-text');
+        tx.textContent = r.text; tx.classList.remove('is-open');
+        // الإصدار 37: النص الطويل كان يغطّي الشاشة كلها؛ هلّق 4 سطور، وكبسة عليه بتفتحو
+        tx.classList.toggle('is-long', (r.text || '').length > 90);
         box.hidden = false;
         requestAnimationFrame(() => box.classList.add('show'));
         try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (e) {}
@@ -126,6 +132,11 @@ const InAppReminder = (() => {
         setTimeout(() => { box.hidden = true; showing = false; next(); }, 380);
     }
     box?.querySelector('.iar-close').addEventListener('click', hide);
+    box?.querySelector('.iar-text')?.addEventListener('click', e => {
+        const t = e.currentTarget; if (!t.classList.contains('is-long')) return;
+        t.classList.toggle('is-open');
+        clearTimeout(timer); timer = setTimeout(hide, 40000); // عم يقرا: منطوّل الوقت
+    });
     box?.querySelector('.iar-done').addEventListener('click', () => { DailyStats.add('tasbeeh', 1); if (typeof WeekLog !== 'undefined') WeekLog.mark('a'); hide(); });
     return { show: list => { queue.push(...list); next(); } };
 })();
@@ -366,7 +377,7 @@ const NotifyCheck = (() => {
     const fixDenied = () => isIOS ? 'من إعدادات الآيفون ← الإشعارات ← مُذكّر ← السماح بالإشعارات.'
         : isAndroid ? 'اضغط القفل بجانب رابط الموقع (أو معلومات التطبيق) ← الأذونات ← الإشعارات ← سماح، ثم أعد الفحص.'
         : 'اضغط القفل بجانب رابط الموقع ← الإشعارات ← سماح، ثم أعد الفحص.';
-    const fixBackground = () => isAndroid ? 'من إعدادات الهاتف ← التطبيقات ← مُذكّر (أو Chrome) ← البطارية ← «بلا قيود»، وتأكد أن إشعاراته غير مكتومة.'
+    const fixBackground = () => isAndroid ? 'من إعدادات الهاتف ← التطبيقات ← مُذكّر (أو Chrome) ← البطارية ← «بلا قيود»، وتأكد أن إشعاراته غير مكتومة. وبشاومي وريدمي وبوكو وأوبو وريلمي وهواوي كمان شغّل «التشغيل التلقائي» لـ Chrome، لأنها بتسكّر التطبيقات بالخلفية فما بتوصل الإشعارات.'
         : isIOS ? 'تأكد أن وضع «التركيز/عدم الإزعاج» متوقف، وأن إشعارات مُذكّر مسموحة من إعدادات الآيفون.'
         : 'اترك المتصفح يعمل في الخلفية، وتأكد أن إشعاراته مسموحة من إعدادات النظام.';
 

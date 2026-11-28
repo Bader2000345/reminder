@@ -160,6 +160,15 @@ const I18n = (() => {
         // الإصدار 36: التلاوة وصنع الفيديو
         ['استماع للتلاوة', 'Listen to the recitation'], ['استمع من هون', 'Listen from here'], ['تغيير القارئ', 'Change reciter'], ['تكرار الآية', 'Repeat ayah'], ['إيقاف التلاوة', 'Stop the recitation'],
         ['تشغيل', 'Play'], ['إيقاف مؤقت', 'Pause'], ['القارئ', 'Reciter'], ['نزّل', 'Download'], ['احذف', 'Delete'],
+        // الإصدار 37: مرفقات الشكاوي
+        ['أرفق صورة أو فيديو', 'Attach a photo or video'], ['10 ثواني', '10 sec'], ['شيل الصورة', 'Remove photo'], ['شيل الفيديو', 'Remove video'],
+        ['جارٍ رفع الصورة…', 'Uploading the photo…'], ['جارٍ رفع الفيديو…', 'Uploading the video…'], ['اختار صورة لو سمحت.', 'Please choose a photo.'],
+        ['الصورة كبيرة كتير، جرّب صورة تانية.', 'The photo is too large, try another one.'], ['ما قدرنا نفتح الصورة، جرّب وحدة تانية.', 'Couldn’t open the photo, try another one.'],
+        ['نوع الفيديو مو مدعوم، صوّر بكاميرا الجوال (MP4).', 'This video type isn’t supported, record with the phone camera (MP4).'],
+        ['الفيديو أكبر من 12 ميغا. صوّر أقصر، أو خفّف الجودة من إعدادات الكاميرا.', 'The video is over 12 MB. Record a shorter one or lower the camera quality.'],
+        ['المرفق كبير كتير. صوّر فيديو أقصر أو اختار صورة تانية.', 'The attachment is too large. Record a shorter video or pick another photo.'],
+        ['ما قدرنا نرفع المرفق. جرّب كمان مرة، أو ابعت الرسالة بلاه.', 'Couldn’t upload the attachment. Try again, or send the message without it.'],
+        ['اللحيدان', 'Al-Luhaidan'], ['محمد اللحيدان', 'Muhammad Al-Luhaidan'], ['السورة كاملة', 'Whole surah'], ['تكرار السورة: شغّال', 'Repeat surah: on'], ['تكرار السورة: طافي', 'Repeat surah: off'],
         ['الحصري', 'Al-Husary'], ['المنشاوي', 'Al-Minshawi'], ['العفاسي', 'Alafasy'], ['أيمن سويد', 'Ayman Suwaid'], ['العجمي', 'Al-Ajamy'], ['مجوّد', 'Mujawwad'],
         ['محمود خليل الحصري', 'Mahmoud Khalil Al-Husary'], ['محمد صديق المنشاوي', 'Mohamed Siddiq Al-Minshawi'], ['مشاري راشد العفاسي', 'Mishary Rashid Alafasy'], ['أيمن رشدي سويد', 'Ayman Rushdi Suwaid'], ['أحمد بن علي العجمي', 'Ahmad ibn Ali Al-Ajamy'],
         ['التلاوة بلا نت', 'Recitation offline'], ['نزّل سور بصوت القارئ لتسمعها بلا نت', 'Download surahs in the reciter’s voice to listen offline'], ['نزّل سور بصوت القارئ يلي بتحبو', 'Download surahs in your favourite reciter’s voice'],

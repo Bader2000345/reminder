@@ -25,6 +25,7 @@ const VideoMaker = (() => {
     const count = s => QuranIndex.COUNTS[s - 1] || 0;
     const needsBas = (s, a) => a === 1 && s !== 1 && s !== 9;
     const EN = typeof I18n !== 'undefined' && I18n.isEn;
+    const VREC = () => Recite.RECITERS.filter(r => !r.surah);
     const sn = s => (EN ? I18n.surah(surahName(s)) : surahName(s));
     const st = { s: 13, from: 28, to: 28, rid: 'husary', bg: 'sea' };
     try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; ['s', 'from', 'to', 'rid', 'bg'].forEach(k => { if (o[k] !== undefined) st[k] = o[k]; }); } catch (e) {}
@@ -33,7 +34,8 @@ const VideoMaker = (() => {
         st.s = Math.max(1, Math.min(114, Number(st.s) || 1));
         st.from = Math.max(1, Math.min(count(st.s), Number(st.from) || 1));
         st.to = Math.max(st.from, Math.min(count(st.s), Number(st.to) || st.from, st.from + MAX_AYAT - 1));
-        if (!Recite.RECITERS.some(r => r.id === st.rid)) st.rid = Recite.rid;
+        // الإصدار 37: القارئ يلي عندو السورة كاملة بس (اللحيدان) ما بيصير بالفيديو (ما في أوقات للآيات)
+        if (!VREC().some(r => r.id === st.rid)) st.rid = Recite.isWhole(Recite.rid) ? 'husary' : Recite.rid;
         if (![...REAL, ...DRAWN].some(([k]) => k === st.bg) && st.bg !== 'mine') st.bg = 'sea';
     }
     clampRange();
@@ -492,7 +494,7 @@ const VideoMaker = (() => {
     function build() {
         cv = $('vm-canvas'); cx = cv.getContext('2d', { alpha: false });
         $('vm-surah').innerHTML = Array.from({ length: 114 }, (_, i) => `<option value="${i + 1}">${ar(i + 1)}. ${sn(i + 1)}</option>`).join('');
-        $('vm-reciters').innerHTML = Recite.RECITERS.map(r => `<button type="button" role="radio" data-rid="${r.id}" aria-checked="false">${qEsc(r.short)}${r.note ? ` <small>${qEsc(r.note)}</small>` : ''}</button>`).join('');
+        $('vm-reciters').innerHTML = VREC().map(r => `<button type="button" role="radio" data-rid="${r.id}" aria-checked="false">${qEsc(r.short)}${r.note ? ` <small>${qEsc(r.note)}</small>` : ''}</button>`).join('');
         $('vm-bgs').innerHTML = REAL.map(([k, n]) => `<button type="button" role="radio" data-bg="${k}" aria-checked="false" aria-label="${n}"><img src="assets/video/bg/${k}.jpg" alt="" width="72" height="128" loading="lazy" decoding="async"><span>${n}</span></button>`).join('')
             + DRAWN.map(([k, n]) => `<button type="button" role="radio" data-bg="${k}" aria-checked="false" aria-label="${n}"><canvas width="72" height="128" data-draw="${k}"></canvas><span>${n}</span></button>`).join('')
             + '<button type="button" class="vm-mine" id="vm-mine-btn"><b aria-hidden="true">+</b><span>من جهازك</span></button>';

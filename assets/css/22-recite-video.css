@@ -130,3 +130,29 @@ html[dir="ltr"] .vm-bar i { transform-origin:left; }
   .vm-rec i { animation:none; }
   .vm-bar i, .vm-play, .rc-pp, #reader-stage :is(.qw, .ayah).is-playing { transition:none; }
 }
+
+/* ===================== الإصدار 37: تنبيه التذكير جوّا التطبيق ما بيغطّي الشاشة (شكوى أندرويد) ===================== */
+.inapp-reminder { max-height:calc(100dvh - 40px); overflow:hidden; }
+.iar-text { font-size:17px !important; line-height:1.8 !important; }
+.iar-text.is-long { display:-webkit-box; -webkit-line-clamp:4; line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; }
+.iar-text.is-long:not(.is-open)::after { content:""; }
+.iar-text.is-long.is-open { display:block; -webkit-line-clamp:unset; line-clamp:none; max-height:42vh; overflow-y:auto; overscroll-behavior:contain; }
+/* ===================== الإصدار 37: مرفقات «ملاحظات وشكاوي» (صورة، وفيديو 10 ثواني) ===================== */
+.fb-attach { display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 4px; }
+.fb-att-btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1px dashed color-mix(in srgb, var(--nl-ink) 28%, transparent); border-radius:12px;
+  background:transparent; color:var(--nl-ink); font:500 14px var(--font-main, "Readex Pro"), sans-serif; cursor:pointer; }
+.fb-att-btn svg { width:20px; height:20px; color:var(--nl-ac); }
+.fb-att-btn small { color:var(--nl-mut); font-size:11.5px; }
+.fb-att-btn:hover { background:color-mix(in srgb, var(--nl-ink) 4%, transparent); }
+.fb-att-btn.is-on { border-style:solid; border-color:var(--nl-fill); background:color-mix(in srgb, var(--nl-fill) 14%, transparent); }
+.fb-att-btn:focus-visible { outline:2px solid var(--nl-ac2); outline-offset:2px; }
+.fb-att-list { display:grid; gap:8px; margin:4px 0 6px; }
+.fb-att-list[hidden] { display:none; }
+.fb-att { display:flex; align-items:center; gap:12px; padding:8px; border-radius:14px; background:var(--nl-card-2); }
+.fb-att-th { position:relative; flex:none; width:56px; height:56px; border-radius:10px; overflow:hidden; background:#0b0f0d; }
+.fb-att-th :is(img, video) { width:100%; height:100%; object-fit:cover; display:block; }
+.fb-att-th i { position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-style:normal; font-size:16px; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+.fb-att-tx { flex:1; min-width:0; color:var(--nl-ink); font-size:13.5px; }
+.fb-att-x { flex:none; width:40px; height:40px; border:0; border-radius:12px; background:transparent; color:var(--nl-mut); font-size:22px; line-height:1; cursor:pointer; }
+.fb-att-x:hover { background:color-mix(in srgb, var(--nl-ink) 6%, transparent); color:var(--nl-ink); }
+.fb-msg-att { display:block; margin:-2px 0 6px; color:var(--nl-mut); font-size:12.5px; }

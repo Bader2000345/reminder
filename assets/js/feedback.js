@@ -87,6 +87,79 @@ const Feedback = (() => {
         box.textContent = text; box.hidden = !text;
         if (text) { $('fb-ok').hidden = true; focus?.focus(); }
     }
+    // ---------- الإصدار 37: صورة أو فيديو (10 ثواني) مع الرسالة، حتى نفهم المشكلة أكتر ----------
+    // الصورة بتتصغّر بالجهاز (أكبر ضلع 1600، JPEG) قبل ما تنرفع. الفيديو ما منعدّلو: بس منتأكد إنو 10 ثواني وأقل من 12 ميغا.
+    // بينرفعوا أول شي لـ /feedback/media (رمز الجهاز المجهول براس الطلب مو بالرابط)، وبعدين الرسالة بأرقامهن.
+    const VID_MAX_S = 10.6, VID_MAX_B = 12 * 1024 * 1024, IMG_MAX_B = 1.6 * 1024 * 1024;
+    const att = { image: null, video: null }; // { blob, url, ct, n, dur }
+    const sizeText = n => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} كيلو` : `${(n / 1048576).toFixed(1)} ميغا`);
+    async function shrinkImage(file) {
+        let src, close = () => {};
+        try { src = await createImageBitmap(file); close = () => { try { src.close(); } catch (e) {} }; }
+        catch (e) { const u = URL.createObjectURL(file); src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; }); close = () => URL.revokeObjectURL(u); }
+        const w0 = src.width, h0 = src.height, k = Math.min(1, 1600 / Math.max(w0, h0));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+        close();
+        let q = .82, blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+        while (blob && blob.size > IMG_MAX_B && q > .4) { q -= .14; blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); }
+        return blob;
+    }
+    const videoDuration = url => new Promise(res => {
+        const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+        const t = setTimeout(() => res(NaN), 8000);
+        v.onloadedmetadata = () => { clearTimeout(t); res(v.duration); }; v.onerror = () => { clearTimeout(t); res(NaN); };
+        v.src = url;
+    });
+    function dropAtt(kind) { const a = att[kind]; if (a && a.url) URL.revokeObjectURL(a.url); att[kind] = null; paintAtt(); }
+    function paintAtt() {
+        const box = $('fb-att-list'); if (!box) return;
+        const items = ['image', 'video'].filter(k => att[k]);
+        box.hidden = !items.length;
+        box.innerHTML = items.map(k => {
+            const a = att[k];
+            const thumb = k === 'image' ? `<img src="${a.url}" alt="">` : `<video src="${a.url}" muted playsinline preload="metadata"></video><i aria-hidden="true">▶</i>`;
+            const meta = k === 'image' ? `صورة · ${sizeText(a.n)}` : `فيديو${isFinite(a.dur) ? ` · ${Math.round(a.dur)} ثانية` : ''} · ${sizeText(a.n)}`;
+            return `<div class="fb-att" data-k="${k}"><span class="fb-att-th">${thumb}</span><span class="fb-att-tx">${meta}</span><button type="button" class="fb-att-x" data-drop="${k}" aria-label="${k === 'image' ? 'شيل الصورة' : 'شيل الفيديو'}">×</button></div>`;
+        }).join('');
+        $('fb-att-img')?.classList.toggle('is-on', !!att.image);
+        $('fb-att-vid')?.classList.toggle('is-on', !!att.video);
+    }
+    async function pickImage(file) {
+        if (!file || !/^image\//.test(file.type)) return showError('اختار صورة لو سمحت.');
+        showError('');
+        try {
+            const blob = await shrinkImage(file);
+            if (!blob || blob.size > IMG_MAX_B) return showError('الصورة كبيرة كتير، جرّب صورة تانية.');
+            if (att.image) URL.revokeObjectURL(att.image.url);
+            att.image = { blob, url: URL.createObjectURL(blob), ct: 'image/jpeg', n: blob.size };
+            paintAtt();
+        } catch (e) { showError('ما قدرنا نفتح الصورة، جرّب وحدة تانية.'); }
+    }
+    async function pickVideo(file) {
+        if (!file) return;
+        // بعض الجوالات ما بتعطي نوع الملف: منعرفو من آخر الاسم
+        let ct = (file.type || '').toLowerCase();
+        if (!ct) ct = /\.mov$/i.test(file.name) ? 'video/quicktime' : /\.webm$/i.test(file.name) ? 'video/webm' : /\.(mp4|m4v)$/i.test(file.name) ? 'video/mp4' : '';
+        if (!/^video\/(mp4|webm|quicktime)$/.test(ct)) return showError('نوع الفيديو مو مدعوم، صوّر بكاميرا الجوال (MP4).');
+        if (file.size > VID_MAX_B) return showError('الفيديو أكبر من 12 ميغا. صوّر أقصر، أو خفّف الجودة من إعدادات الكاميرا.');
+        const url = URL.createObjectURL(file), dur = await videoDuration(url);
+        if (isFinite(dur) && dur > VID_MAX_S) { URL.revokeObjectURL(url); return showError(`الفيديو لازم يكون 10 ثواني أو أقل (هاد ${Math.round(dur)} ثانية).`); }
+        showError('');
+        if (att.video) URL.revokeObjectURL(att.video.url);
+        att.video = { blob: file, url, ct, n: file.size, dur };
+        paintAtt();
+    }
+    async function uploadAtt(kind) {
+        const a = att[kind];
+        const res = await fetch(`${server()}/feedback/media?kind=${kind}`, { method: 'POST', headers: { 'Content-Type': a.ct, 'X-Mdk-Fid': fid(true) }, body: a.blob });
+        const data = await res.json().catch(() => null);
+        if (res.status === 429) throw new Error('limit');
+        if (res.status === 413) throw new Error('size');
+        if (!res.ok || !data || !data.ok) throw new Error('media');
+        return data.id;
+    }
+
     async function submit(e) {
         e.preventDefault();
         if (sending) return;
@@ -99,12 +172,20 @@ const Feedback = (() => {
         const btn = $('fb-send');
         btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
         try {
-            const res = await fetch(server() + '/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fid: fid(true), type, stars, text, info: deviceInfo() }) });
+            const media = [], kinds = [];
+            for (const k of ['image', 'video']) {
+                if (!att[k]) continue;
+                btn.textContent = k === 'image' ? 'جارٍ رفع الصورة…' : 'جارٍ رفع الفيديو…';
+                media.push(await uploadAtt(k)); kinds.push(k);
+            }
+            btn.textContent = 'جارٍ الإرسال…';
+            const res = await fetch(server() + '/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fid: fid(true), type, stars, text, info: deviceInfo(), media }) });
             const data = await res.json().catch(() => null);
             if (res.status === 429) throw new Error('limit');
             if (!res.ok || !data || !data.ok) throw new Error('send');
+            dropAtt('image'); dropAtt('video');
             const mine = read(KEY_MINE, []);
-            mine.unshift({ id: data.id, type, stars, text, at: data.at || Date.now(), reply: '', replyAt: 0 });
+            mine.unshift({ id: data.id, type, stars, text, at: data.at || Date.now(), reply: '', replyAt: 0, media: kinds });
             write(KEY_MINE, mine.slice(0, 30));
             $('fb-text').value = '';
             try { localStorage.removeItem(KEY_DRAFT); } catch (err) {}
@@ -112,7 +193,10 @@ const Feedback = (() => {
             $('fb-ok').hidden = false;
             renderMine();
         } catch (err) {
-            showError(err.message === 'limit' ? 'بعتت رسائل كتير اليوم. جرّب بكرا إن شاء الله.' : 'ما قدرنا نبعت الرسالة. تأكد من النت وجرّب مرة تانية.');
+            showError(err.message === 'limit' ? 'بعتت رسائل كتير اليوم. جرّب بكرا إن شاء الله.'
+                : err.message === 'size' ? 'المرفق كبير كتير. صوّر فيديو أقصر أو اختار صورة تانية.'
+                : err.message === 'media' ? 'ما قدرنا نرفع المرفق. جرّب كمان مرة، أو ابعت الرسالة بلاه.'
+                : 'ما قدرنا نبعت الرسالة. تأكد من النت وجرّب مرة تانية.');
         } finally {
             sending = false; btn.disabled = false; btn.textContent = 'إرسال';
         }
@@ -129,6 +213,7 @@ const Feedback = (() => {
         box.innerHTML = mine.map(m => `<article class="fb-msg${m.replyAt > seen ? ' is-new' : ''}" data-id="${esc(m.id)}">
             <div class="fb-msg-h">${tagHTML(m.type)}${starsHTML(m.stars)}<time>${when(m.at)}</time></div>
             <p>${esc(m.text)}</p>
+            ${Array.isArray(m.media) && m.media.length ? `<small class="fb-msg-att">📎 ${m.media.map(k => (k === 'video' ? 'فيديو' : 'صورة')).join(' و')}</small>` : ''}
             ${m.reply ? `<div class="fb-reply"><b>ردّ فريق مُذكّر</b><p>${esc(m.reply)}</p></div>` : '<small class="fb-wait">لسا ما في رد</small>'}
         </article>`).join('');
     }
@@ -249,6 +334,12 @@ const Feedback = (() => {
         $('fb-types').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (b) { setType(b.dataset.type); showError(''); } });
         $('fb-stars').addEventListener('click', e => { const b = e.target.closest('[data-star]'); if (b) setStars(Number(b.dataset.star) === stars ? 0 : Number(b.dataset.star)); });
         form.addEventListener('submit', submit);
+        // المرفقات (الإصدار 37)
+        $('fb-att-img')?.addEventListener('click', () => $('fb-att-img-in').click());
+        $('fb-att-vid')?.addEventListener('click', () => $('fb-att-vid-in').click());
+        $('fb-att-img-in')?.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; pickImage(f); });
+        $('fb-att-vid-in')?.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; pickVideo(f); });
+        $('fb-att-list')?.addEventListener('click', e => { const b = e.target.closest('[data-drop]'); if (b) dropAtt(b.dataset.drop); });
         const ta = $('fb-text');
         try { ta.value = localStorage.getItem(KEY_DRAFT) || ''; } catch (e) {}
         ta.addEventListener('input', () => {
