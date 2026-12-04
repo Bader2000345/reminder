@@ -105,7 +105,7 @@ const Assistant = (() => {
         quran: () => { navigateTo('quran'); Reader.enter(); },
         home: () => navigateTo('home'),
         settings: () => navigateTo('settings'),
-        name: () => { navigateTo('settings'); later(() => { $('name-setting')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('name-input')?.focus({ preventScroll: true }); }, 350); }
+        name: () => { navigateTo('settings'); } // خانة الاسم انشالت من الإعدادات
     };
     async function shareApp() {
         const text = 'مُذكّر — تطبيق القرآن والأذكار والتذكير 🤍\n' + (typeof SITE_URL !== 'undefined' ? SITE_URL : location.href);

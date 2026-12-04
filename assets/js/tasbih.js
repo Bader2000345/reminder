@@ -53,18 +53,8 @@ const Tasbih = (() => {
     const onChange = fn => { listeners.add(fn); fn(state()); return () => listeners.delete(fn); };
 
     // ---------- الصوت والاهتزاز ----------
-    let audio = null;
-    function playTap() {
-        if (!soundOn) return;
-        try {
-            audio ||= new (window.AudioContext || window.webkitAudioContext)();
-            const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-            o.type = 'sine'; o.frequency.setValueAtTime(560, t); o.frequency.exponentialRampToValueAtTime(400, t + .08);
-            g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.045, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .09);
-            o.connect(g).connect(audio.destination); o.start(); o.stop(t + .1);
-        } catch (e) {}
-    }
-    const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+    // الإصدار 38: اهتزاز بدل الصوت (soundOn اسمو القديم بس معناه «الاهتزاز» — نفس مفتاح التخزين)
+    const buzz = p => { if (!soundOn) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
     // ك2 (الإصدار 14): مع كل تسبيحة موجة ذهبية بتطلع من حوالين المسبحة (الرئيسية، الصفحة، الوضع)
     function wave(el) {
         if (!el || reduce.matches) return;
@@ -77,9 +67,8 @@ const Tasbih = (() => {
     function add({ light = false } = {}) {
         count += 1; store.set(KEY.count, count);
         if (typeof DailyStats !== 'undefined') DailyStats.add('tasbeeh', 1);
-        playTap();
         const completed = count % (goal || 33) === 0;
-        if (completed) buzz([18, 40, 28]); else if (light) buzz(8);
+        if (completed) buzz([80, 60, 160]); else buzz(12);
         return emit({ completed, added: true });
     }
     function reset() { count = 0; store.set(KEY.count, 0); return emit(); }
@@ -134,7 +123,7 @@ const Tasbih = (() => {
             $('tb-cycle-wrap').hidden = !s.goal;
             chips.querySelectorAll('[data-dhikr]').forEach(b => { const on = b.dataset.dhikr === s.dhikr.id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
             document.querySelectorAll('#tb-goal [data-goal]').forEach(b => b.classList.toggle('active', Number(b.dataset.goal) === s.goal));
-            const snd = $('tb-sound'); snd.textContent = `الصوت: ${s.soundOn ? 'تشغيل' : 'إيقاف'}`; snd.setAttribute('aria-pressed', String(s.soundOn));
+            const snd = $('tb-sound'); snd.textContent = `الاهتزاز: ${s.soundOn ? 'تشغيل' : 'إيقاف'}`; snd.setAttribute('aria-pressed', String(s.soundOn));
         });
     }
 

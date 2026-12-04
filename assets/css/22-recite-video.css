@@ -156,3 +156,126 @@ html[dir="ltr"] .vm-bar i { transform-origin:left; }
 .fb-att-x { flex:none; width:40px; height:40px; border:0; border-radius:12px; background:transparent; color:var(--nl-mut); font-size:22px; line-height:1; cursor:pointer; }
 .fb-att-x:hover { background:color-mix(in srgb, var(--nl-ink) 6%, transparent); color:var(--nl-ink); }
 .fb-msg-att { display:block; margin:-2px 0 6px; color:var(--nl-mut); font-size:12.5px; }
+/* ===================== الإصدار 38-أ: الرئيسية (ذكر بدل التحية) والكهف ===================== */
+/* التحية انشالت: ذكر قصير بخط الأميري بمكانها */
+#page-home .home-intro #home-greeting, #page-home .dhikr-card, #name-setting { display:none !important; }
+#page-home .home-dhikr { margin:0; font-family:"Amiri Quran", "Amiri", serif; font-size:26px; font-weight:400; line-height:1.7; color:var(--nl-ink); text-align:start; text-wrap:balance; cursor:pointer; -webkit-tap-highlight-color:transparent; border-radius:12px; }
+#page-home .home-dhikr:focus-visible { outline:2px solid var(--nl-ac); outline-offset:4px; }
+@media (max-width:640px) { #page-home .home-dhikr { font-size:24px; } }
+/* الكهف: زرّين بالبطاقة */
+.friday-card .fc-actions { display:flex; flex-wrap:wrap; gap:10px; flex:none; align-items:center; }
+.friday-card .fc-actions .primary-button, .friday-card .fc-actions .ghost-button { min-height:44px; padding:0 18px; }
+.friday-card .fc-actions .ghost-button { background:transparent; color:var(--nl-ink); border:1px solid var(--nl-line); box-shadow:none; border-radius:14px; font:inherit; font-weight:600; cursor:pointer; }
+@media (max-width:640px) { .friday-card .fc-actions { width:100%; } .friday-card .fc-actions > * { flex:1 1 140px; width:auto; } }
+/* (نهاية 38-أ) */
+
+/* ===================== الإصدار 38-ب: صفحة القرآن (الورد بالمصحف، والأقسام المطوية) ===================== */
+/* آية بآية انشالت من صفحة القرآن: الورد بالمصحف («أكمل وردك») */
+#page-quran :is(.single-verse-display, .single-verse-nav, #wird-open, #wird-offline, #wird-focus-btn, #wird-reader-btn)[hidden], #page-quran .wird-offline { display:none !important; }
+/* تقدّم الورد أكبر: رقم بارز وشريط سميك */
+#page-quran .wird-progress-wrap { margin:6px 0 16px !important; }
+#page-quran .wird-progress-meta { gap:12px; font-size:14px; margin-bottom:10px; }
+#page-quran .wird-progress-meta .q-moon { width:44px; height:44px; box-shadow:inset calc(var(--f) * -44px) 0 0 0 var(--nl-ac2), 0 0 0 1.5px color-mix(in srgb, var(--nl-ac2) 50%, transparent); }
+#page-quran .wird-progress-meta strong { font-size:19px; font-weight:700; }
+#page-quran .wird-live-track { display:block !important; height:10px; border-radius:99px; background:var(--nl-card-2) !important; }
+#page-quran .wird-live-track span { background:var(--nl-fill) !important; border-radius:99px; }
+/* مجموعات «ختمتك» و«التنزيلات»: عنوان بسهم، والقائمة مطوية */
+.q-fold { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:52px; margin:10px 0 0; padding:0 16px; border:0; border-radius:16px; background:var(--nl-card); color:var(--nl-ink); font:600 17px var(--title-font, inherit); text-align:start; cursor:pointer; }
+.q-fold svg { flex:none; width:22px; height:22px; color:var(--nl-mut); transition:transform .25s ease; }
+.q-fold[aria-expanded="true"] svg { transform:rotate(180deg); }
+.q-fold:focus-visible { outline:2px solid var(--nl-ac); outline-offset:2px; }
+.q-fold + .glist { margin-top:8px; }
+@media (prefers-reduced-motion: reduce) { .q-fold svg { transition:none; } }
+/* القسم المطوي لازم يختفي فعلًا (قواعد .glist القديمة فيها display بتغلب [hidden]) */
+#page-quran .glist[hidden] { display:none !important; }
+/* (نهاية 38-ب) */
+
+/* ===================== الإصدار 38-ج: الاهتزاز، مشاركة التطبيق، والحقوق تحت المعاينة ===================== */
+/* شريط الحقوق تحت المعاينة */
+.rights-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: 360px; margin: 8px auto 0; padding: 0 4px; font-size: .78rem; color: var(--nl-mut); }
+.rights-by { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--nl-ink); }
+.rights-badge { width: 15px; height: 15px; flex: none; }
+.rights-btn { background: none; border: 0; padding: 4px 2px; font: inherit; color: var(--nl-mut); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cm-rights { color: rgba(255,255,255,.6); flex: none; padding: 6px 18px 0; max-width: none; box-sizing: border-box; }
+.cm-rights .rights-by { color: #f1f3f0; }
+.cm-rights .rights-btn { color: rgba(255,255,255,.6); }
+#app-menu #menu-share.active { background: none; }
+/* (نهاية 38-ج) */
+
+/* ===================== الإصدار 39-أ: شعار القائمة يسار، الأذكار العامة مطوية، تنزيل القرآن كامل ===================== */
+/* الشعار عند طرف السطر الأخير (يسار بالعربي، يمين بالإنجليزي) والـ✕ بالطرف التاني */
+/* قاعدة قديمة بتعطيه width:100% فـ align-self ما كان يأثّر: منرجّع العرض على قد الشعار */
+#app-menu .brand-mark { align-self:flex-end !important; width:auto !important; max-width:none !important; margin-inline:0 !important; }
+html[dir="ltr"] #app-menu .brand-mark { align-self:flex-end !important; }
+/* الأذكار العامة: نفس شكل مطويات القرآن */
+#adhkar-general-section .q-fold { margin:22px 0 0; }
+#adhkar-general-section [hidden] { display:none !important; }
+#adhkar-general { margin-top:8px; }
+/* تنزيل التلاوة كاملة */
+.rc-bulk { margin:0 0 14px; padding:14px; border-radius:16px; background:var(--nl-card); color:var(--nl-ink); }
+.rc-bulk-chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+.rc-bulk-chip { min-height:40px; padding:0 14px; border:1.5px solid var(--nl-line); border-radius:99px; background:var(--nl-card-2); color:var(--nl-ink); font:inherit; font-size:14px; cursor:pointer; }
+.rc-bulk-chip[aria-pressed="true"] { background:var(--nl-fill); color:var(--nl-fill-ink); border-color:var(--nl-fill); }
+.rc-bulk-chip:disabled { opacity:.55; cursor:default; }
+.rc-bulk-go { display:block; width:100%; min-height:48px; padding:0 14px; border:0; border-radius:14px; background:var(--nl-fill); color:var(--nl-fill-ink); font:600 16px inherit; font-family:inherit; cursor:pointer; }
+.rc-bulk-go.stop { background:var(--nl-card-2); color:var(--nl-ink); border:1.5px solid var(--nl-line); }
+.rc-bulk-go:disabled { opacity:.55; cursor:default; }
+.rc-bulk-prog { margin:0 0 10px; font-size:14px; color:var(--nl-mut); }
+.rc-bulk-chip:focus-visible, .rc-bulk-go:focus-visible { outline:2px solid var(--nl-ac); outline-offset:2px; }
+/* (نهاية 39-أ) */
+/* ===================== الإصدار 39-ج: المصحف بالعرض وبالتقليب «لتحت» (reader.js: fitWide و renderFlow) ===================== */
+/* الصفحة بعرض الشاشة كلها وطولها حسب الكلام، والمسرح بيتمرّر لتحت (بدل ما الصفحة تنحشر بطول الشاشة وتصغر) */
+.reader .reader-stage[data-fit="w"] { overflow-x:hidden !important; overflow-y:auto !important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.reader-stage[data-fit="w"] .rd-spread { height:auto; min-height:100%; }
+.qp.is-flow { height:auto !important; overflow:visible; }
+.qp.is-flow .qp-lines { flex:none; grid-template-rows:repeat(var(--rows, 15), calc(var(--qfs) * var(--qlh, 1.95))); }
+.qp.is-flow .pg-top { margin-top:calc(env(safe-area-inset-top, 0px) + 4px); }
+.qp.is-flow .pg-foot { margin-bottom:6px; }
+/* «لتحت»: الصفحات ورا بعض وبيناتهن خط رفيع (متل تطبيقات المصحف)، ومسافة تحت حتى «شريط الصفحات» ما يغطّي آخر سطر */
+.rd-flow { display:flex; flex-direction:column; width:100%; padding-bottom:calc(120px + env(safe-area-inset-bottom, 0px)); }
+.rd-flow > .qp, .rd-flow > .tp { flex:none; width:100%; }
+/* بين الصفحات فراغ متل «آية» (رقم الصفحة تحت، وراس الصفحة الجاية بعد الفراغ) */
+.rd-flow > * + * { margin-top:clamp(28px, 7vh, 64px); }
+/* عالشاشات العريضة: الصفحة بعرض كتاب بالنص */
+.qp.is-flow { max-width:680px; margin-inline:auto; }
+.rd-flow > .tp { max-width:760px; margin-inline:auto; }
+.reader-stage[data-flow="1"][data-mode="text"] .tp { padding-bottom:0; }
+/* شريط الصفحات متل «آية»: كل صفحة ورقة صغيرة فيها سطور ورقمها تحتها */
+.rd-pager .pg-tile { width:34px; height:auto; display:grid; justify-items:center; gap:3px; background:none !important; transform:none !important; padding:2px 0; }
+.rd-pager .pg-tile i { display:block; width:22px; height:30px; border-radius:5px; box-sizing:border-box; padding:5px 4px;
+  background:color-mix(in srgb, var(--qp-ink) 9%, transparent) repeating-linear-gradient(180deg, color-mix(in srgb, var(--qp-ink) 30%, transparent) 0 1.5px, transparent 1.5px 4px) content-box; }
+.rd-pager .pg-tile.is-surah i { box-shadow:inset 0 3px 0 color-mix(in srgb, var(--qp-ink) 35%, transparent); }
+.rd-pager .pg-tile b { font:600 10.5px/1 var(--font-main, "Readex Pro"), sans-serif; color:var(--qp-muted); font-variant-numeric:tabular-nums; }
+.rd-pager .pg-tile:is(.on, .is-c) i { box-shadow:0 0 0 2px var(--qp-accent); }
+.rd-pager .pg-tile:is(.on, .is-c) b { color:var(--qp-accent); font-weight:700; }
+/* «لتحت»: الشريط عمود عاليمين فوق الصفحة (متل «آية»)، والرقم والسورة بيضلّوا تحت */
+.reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-body {
+  position:absolute; right:max(8px, env(safe-area-inset-right, 0px)); bottom:calc(100% + 10px); width:56px; height:min(600px, calc(100dvh - 210px));
+  padding:6px 0; border-radius:16px; background:var(--qp-bar); box-shadow:0 10px 30px -14px rgba(0,0,0,.45); border:1px solid var(--qp-line);
+}
+html[dir="ltr"] .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-body { right:auto; left:max(8px, env(safe-area-inset-left, 0px)); }
+.reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-strip {
+  flex-direction:column; align-items:center; gap:8px; height:100%; overflow-x:hidden; overflow-y:auto; padding:0;
+  scroll-snap-type:y mandatory; overscroll-behavior:contain; touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask-image:linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+}
+.reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-strip::before, .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-strip::after { flex:0 0 calc(50% - 26px); }
+/* «يمين ويسار» (متل «آية»): الصفحات لاصقة ببعض بالعرض، بتمشي مع الإصبع وبتوقف عالصفحة (reader.js: renderH) */
+.reader .reader-stage[data-flow="x"] { overflow:hidden !important; }
+.rd-hflow {
+  display:flex; width:100%; height:100%; overflow-x:auto; overflow-y:hidden;
+  scroll-snap-type:x mandatory; overscroll-behavior-x:contain; touch-action:pan-x pan-y; scrollbar-width:none;
+}
+.rd-hflow::-webkit-scrollbar { display:none; }
+.rd-hflow.is-drag { scroll-snap-type:none; cursor:grabbing; }
+.rd-hflow.is-drag * { -webkit-user-select:none; user-select:none; }
+.reader-stage[data-flow="x"] .rd-hflow > .rd-spread {
+  flex:0 0 100%; width:100%; height:100% !important; min-height:0 !important; scroll-snap-align:start; scroll-snap-stop:always;
+  overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; animation:none !important;
+}
+/* بين الصفحتين خط رفيع، بيبيّن بس وقت السحب */
+.reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread { box-shadow:inset -1px 0 0 var(--qp-line); }
+html[dir="ltr"] .reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread { box-shadow:inset 1px 0 0 var(--qp-line); }
+.reader-stage[data-flow="x"][data-mode="text"] .rd-hflow > .rd-spread { align-items:flex-start; }
+.reader-stage[data-flow="x"][data-mode="text"] .rd-hflow > .rd-spread > .tp { min-height:100%; }
+/* (نهاية 39-ج) */

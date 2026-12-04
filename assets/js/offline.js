@@ -151,6 +151,7 @@ const QuranOffline = (() => {
         btn.addEventListener('click', start);
         idle();
         MadinaOffline.init();
+        if (typeof TafsirOffline !== 'undefined') TafsirOffline.init();
     }
     return { init, start, isDone };
 })();
@@ -205,4 +206,87 @@ const MadinaOffline = (() => {
         idle();
     }
     return { init, start, isDone };
+})();
+// الإصدار 39-ب: «التفسير بلا نت»: كل مصدر = 114 سورة، كل سورة بطلب واحد، مخزّنة بـ Cache API (Tafsir.off في quran-tools.js).
+// حالة التنزيل على مستوى الموديول، فإغلاق اللوحة ما بيوقّفو.
+const TafsirOffline = (() => {
+    const FLAG = 'mudhakkir-tafsir-offline';
+    const TOTAL = 114, WORKERS = 3;
+    const EST = { muyassar: 1.5, mukhtasar: 3, ibnkathir: 15 }; // تقدير بالميغا
+    const AR = n => Number(n).toLocaleString('ar-EG-u-nu-latn');
+    const mb = b => AR(Math.max(0.1, Math.round(b / 104857.6) / 10));
+    let job = null, view = null; // job: { src, done, failed, stop }
+    const partial = {};
+    const read = () => { try { return JSON.parse(localStorage.getItem(FLAG)) || {}; } catch (e) { return {}; } };
+    const write = o => { try { localStorage.setItem(FLAG, JSON.stringify(o)); } catch (e) {} };
+    const name = src => Tafsir.SOURCES.find(x => x.key === src).name;
+    function paintSub() {
+        const sub = document.getElementById('q-tafsir-sub'), btn = document.getElementById('q-tafsir-dl'); if (!sub) return;
+        const saved = Tafsir.SOURCES.filter(x => read()[x.key]).map(x => x.name);
+        sub.textContent = job ? `جارٍ تنزيل ${name(job.src)}… ${AR(job.done)} من ${AR(TOTAL)}`
+            : saved.length ? `${saved.join(' و')} محفوظ ✓` : 'نزّل التفسير ليشتغل بلا نت';
+        if (btn) btn.dataset.state = job ? 'busy' : saved.length ? 'done' : '';
+    }
+    function rowHtml(x) {
+        const bytes = read()[x.key], busy = job && job.src === x.key;
+        let sub, btn, act, cls = '';
+        if (busy) { sub = `جارٍ التنزيل… سورة ${AR(job.done)} من ${AR(TOTAL)}`; btn = 'وقّف'; act = 'stop'; cls = ' is-busy'; }
+        else if (bytes) { sub = `محفوظ ✓ · ${mb(bytes)} ميغا`; btn = 'احذف'; act = 'del'; cls = ' is-saved'; }
+        else { sub = `${partial[x.key] ? 'كمّل · ' : 'نزّل · '}حوالي ${AR(EST[x.key])} ميغا`; btn = partial[x.key] ? 'كمّل' : 'نزّل'; act = 'get'; }
+        return `<div class="rc-dl-row${cls}" data-src="${x.key}"><span><strong>${x.title}</strong><small>${sub}</small></span><button type="button" class="rc-dl-btn" data-act="${act}">${btn}</button></div>`;
+    }
+    function paint() {
+        paintSub();
+        if (!view || !view.isConnected) { view = null; return; }
+        view.querySelector('.rc-dl-list').innerHTML = Tafsir.SOURCES.map(rowHtml).join('');
+    }
+    async function run(src) {
+        if (job) { Toast.show('في تنزيل شغّال، استنّى يخلص أو وقّفو'); return; }
+        if (!navigator.onLine) { Toast.show('بدّك نت لتنزيل التفسير'); return; }
+        try { await navigator.storage?.persist?.(); } catch (e) {}
+        job = { src, done: 0, failed: 0, stop: false }; const j = job;
+        let next = 1, bytes = 0;
+        paint();
+        const worker = async () => {
+            while (next <= TOTAL && !j.stop) {
+                const s = next++;
+                try {
+                    let b = await Tafsir.off.size(src, s);
+                    if (!b) b = await Tafsir.off.save(src, s);
+                    bytes += b;
+                } catch (e) { j.failed++; }
+                j.done++; paint();
+            }
+        };
+        await Promise.all(Array.from({ length: WORKERS }, worker));
+        job = null;
+        if (j.stop) { partial[src] = j.done - j.failed; }
+        else if (j.failed) { partial[src] = TOTAL - j.failed; Toast.show(`ما انحفظ ${AR(j.failed)} سورة، تأكد من النت واضغط «كمّل»`); }
+        else { delete partial[src]; const o = read(); o[src] = bytes; write(o); Toast.show(`انحفظ تفسير ${name(src)} ✓ بيشتغل بلا نت`); }
+        paint();
+    }
+    async function remove(src) {
+        await Tafsir.off.remove(src);
+        const o = read(); delete o[src]; write(o); delete partial[src];
+        Toast.show(`انحذف تفسير ${name(src)}`);
+        paint();
+    }
+    function open() {
+        const box = qEl('div', 'rc-dl-view');
+        box.append(qEl('p', 'rc-dl-lead', 'نزّل التفسير على جهازك مرة وحدة وبعدها بتقراه بلا نت. التنزيل بيكمّل بالخلفية حتى لو سكّرت هاللوحة.'), qEl('div', 'glist rc-dl-list'));
+        box.addEventListener('click', e => {
+            const b = e.target.closest('.rc-dl-btn'); if (!b) return;
+            const src = b.closest('.rc-dl-row').dataset.src, act = b.dataset.act;
+            if (act === 'get') run(src); else if (act === 'stop') { if (job) job.stop = true; } else if (act === 'del') remove(src);
+        });
+        // اللوحة أول شي، وبعدين الرسم (paint بيتأكد إنها عالشاشة)
+        view = box;
+        QSheet.open('التفسير بلا نت', box);
+        paint();
+    }
+    function init() {
+        document.getElementById('q-tafsir-dl')?.addEventListener('click', open);
+        paintSub();
+    }
+    return { init };
 })();

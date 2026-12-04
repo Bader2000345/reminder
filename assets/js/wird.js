@@ -412,7 +412,7 @@ const Wird = (() => {
         focusNext.textContent = finished ? 'اكتمل الورد ✓' : isBehind() ? 'التالية' : 'أتممت هذه الآية';
         $('prev-verse-btn').disabled = !canGoBack();
         const fp = $('focus-prev-btn'); if (fp) fp.disabled = !canGoBack();
-        $('wird-page-btn').disabled = S.today.done || isComplete() || !current;
+        { const pb = $('wird-page-btn'); if (pb) pb.disabled = false; } // 39-أ: صار «انتقل للمصحف»
     }
     // ق3 (الإصدار 15): رأس صفحة القرآن «ختمتي»: الأجزاء الـ30 كمربعات، ونص الزرّين الكبار
     let juzCache = { key: '', cells: [] };
@@ -445,7 +445,8 @@ const Wird = (() => {
         const lead = $('quran-lead');
         if (lead) lead.textContent = isComplete() ? `ختمات مكتملة: ${fmt(S.khatmas)}` : `اليوم ${fmt(dayN)} من ${fmt(totalDays)} بخطّتك`;
         const sub = $('q-continue-sub');
-        if (sub) sub.textContent = isComplete() ? 'ابدأ ختمة جديدة' : t.done ? 'أتممت وردك اليوم ✓' : `${fmt(Math.max(0, S.readCount - t.fromCount))} من ${fmt(t.pages)} صفحة`;
+        if (sub) sub.textContent = isComplete() ? 'ابدأ ختمة جديدة' : `من صفحة ${fmt(readerStartPage())} بالمصحف`;
+        const cur = $('wird-current-aya-num'); if (cur) cur.textContent = fmt(isComplete() ? TOTAL : pageNo(S.readCount));
         const plan = $('q-plan-sub');
         if (plan) plan.textContent = S.mode === 'sahaba' ? 'تحزيب الصحابة · حزب كل يوم'
             : S.mode === 'daily' ? `${fmt(S.pagesPerDay)} صفحة كل يوم` : `ختمة خلال ${daysLabel(S.days)}`;
@@ -491,7 +492,7 @@ const Wird = (() => {
         $('verse-badge-num').textContent = `${SURAH_NAMES[ayah.surah.number - 1]} · الآية ${fmt(ayah.numberInSurah)}`;
         $('verse-page-note').textContent = `الصفحة ${fmt(pageNo(view.count))} · الجزء ${fmt(ayah.juz || QuranData.juzOfPage(pageNo(view.count)))}`;
         const wfPage = $('wf-page'); if (wfPage) wfPage.textContent = $('verse-page-note').textContent;
-        $('wird-current-aya-num').textContent = fmt(ayah.numberInSurah);
+        $('wird-current-aya-num').textContent = fmt(pageNo(S.readCount));
         paintVerse($('focus-verse-text'), ayah);
         if (typeof FocusTools !== 'undefined') FocusTools.update(ayah, pageNo(view.count), view.idx); // التجويد والتفسير في وضع التركيز
         $('focus-verse-badge').textContent = $('verse-badge-num').textContent;
@@ -589,6 +590,11 @@ const Wird = (() => {
     function readerStartPage() {
         if (isComplete()) return pageNo(TOTAL - 1);
         return pageNo(S.today.done ? S.readCount - 1 : S.readCount);
+    }
+    // «أكمل وردك»: المصحف على صفحة الورد (الختمة المكتملة بتفتح نافذة ختمة جديدة)
+    function openReader() {
+        if (isComplete()) { openPlanModal(true); return; }
+        Reader.openAt(readerStartPage());
     }
 
     // ---------- نافذة الخطة ----------
@@ -741,8 +747,8 @@ const Wird = (() => {
         const prevCard = () => stacked(-1, canGoBack, stepBack);
         $('focus-complete-btn').addEventListener('click', nextCard);
         $('focus-prev-btn')?.addEventListener('click', prevCard);
-        $('wird-page-btn').addEventListener('click', completePage);
-        $('wird-reader-btn').addEventListener('click', () => Reader.openAt(readerStartPage()));
+        $('wird-page-btn')?.addEventListener('click', openReader); // 39-أ: بدل «أتممت الصفحة»
+        $('wird-reader-btn').addEventListener('click', openReader);
         $('wird-edit-btn').addEventListener('click', () => openPlanModal());
         $('wird-new-khatma').addEventListener('click', () => openPlanModal(true));
         $('q-plan')?.addEventListener('click', () => openPlanModal());
@@ -757,10 +763,19 @@ const Wird = (() => {
             setTimeout(() => $('focus-complete-btn')?.focus({ preventScroll: true }), 300);
         };
         // ق3 + الإصدار 28: «تابع الورد» وزر الورد وكبسة عالآية بالصفحة كلهن بيفتحوا رزمة الورد
-        $('q-continue')?.addEventListener('click', openFocus);
+        // الإصدار 38-ب: «أكمل وردك» بيفتح المصحف؛ آية بآية انشال من الصفحة (openFocus بقي للكود القديم بس)
+        $('q-continue')?.addEventListener('click', openReader);
         $('wird-focus-btn').addEventListener('click', openFocus);
         $('wird-open')?.addEventListener('click', openFocus);
-        document.querySelector('#quran-wird .single-verse-display')?.addEventListener('click', e => { if (!e.target.closest('button')) openFocus(); });
+        // مجموعتا «ختمتك» و«التنزيلات»: مطويتين، والحالة بتنحفظ
+        document.querySelectorAll('.q-fold[data-fold]').forEach(btn => {
+            const list = document.getElementById(btn.dataset.fold), key = 'mdk-fold-' + btn.dataset.fold;
+            if (!list) return;
+            const set = open => { list.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('open', open); };
+            let saved = false; try { saved = localStorage.getItem(key) === '1'; } catch (e) {}
+            set(saved);
+            btn.addEventListener('click', () => { const open = list.hidden; set(open); try { localStorage.setItem(key, open ? '1' : '0'); } catch (e) {} });
+        });
         $('wird-focus-close').addEventListener('click', () => closeFocus());
         // كبسة عالبطاقة = أتممت هالآية، والسحب لليسار = السابقة
         let wsx = 0, wsy = 0, wmoved = false;
@@ -791,5 +806,5 @@ const Wird = (() => {
         setTimeout(prefetchToday, 2500);
     }
 
-    return { init, snapshot, onReaderAdvance, info, applyIntro: f => applyPlan(f, { silent: true }), openPlan: () => openPlanModal() };
+    return { init, snapshot, onReaderAdvance, info, openReader, applyIntro: f => applyPlan(f, { silent: true }), openPlan: () => openPlanModal() };
 })();

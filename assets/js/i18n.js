@@ -160,6 +160,19 @@ const I18n = (() => {
         // الإصدار 36: التلاوة وصنع الفيديو
         ['استماع للتلاوة', 'Listen to the recitation'], ['استمع من هون', 'Listen from here'], ['تغيير القارئ', 'Change reciter'], ['تكرار الآية', 'Repeat ayah'], ['إيقاف التلاوة', 'Stop the recitation'],
         ['تشغيل', 'Play'], ['إيقاف مؤقت', 'Pause'], ['القارئ', 'Reciter'], ['نزّل', 'Download'], ['احذف', 'Delete'],
+        // الإصدار 39
+        ['التقليب', 'Page turning'], ['عرضي', 'Sideways'], ['لتحت', 'Downward'], ['لتحت: الصفحات ورا بعض متل الكتاب الطويل', 'Downward: pages one after another, like a long scroll'],
+        ['اتجاه التمرير', 'Scroll direction'], ['الصفحات بتمشي مع إصبعك', 'Pages follow your finger'], ['يمين ويسار', 'Left & right'], ['لأسفل وفوق', 'Up & down'],
+        ['انتقل للمصحف', 'Go to the mushaf'], ['وقّف', 'Stop'], ['وقّفنا التنزيل', 'Download stopped'], ['خلص تنزيل القرآن كامل ✓', 'The full Quran is downloaded ✓'], ['القرآن كامل منزّل عندك ✓', 'The full Quran is already downloaded ✓'],
+        ['التفسير بلا نت', 'Tafsir offline'], ['نزّل التفسير ليشتغل بلا نت', 'Download tafsir to use it offline'], ['كمّل', 'Resume'], ['بدّك نت لتنزيل التفسير', 'You need internet to download tafsir'],
+        ['نزّل التفسير على جهازك مرة وحدة وبعدها بتقراه بلا نت. التنزيل بيكمّل بالخلفية حتى لو سكّرت هاللوحة.', 'Download tafsir once and read it offline. It keeps downloading even if you close this panel.'],
+        ['في تنزيل شغّال، استنّى يخلص أو وقّفو', 'A download is running, wait for it or stop it'],
+        // الإصدار 38
+        ['كمّلنا من وين وقفت', 'Continuing from where you stopped'], ['كمّل الكهف', 'Continue Al-Kahf'], ['قرأتها ✓', 'I’ve read it ✓'], ['تقبّل الله منك، قراءة مباركة 🤍', 'May Allah accept it from you 🤍'], ['ذكر آخر', 'Another dhikr'],
+        ['أكمل وردك', 'Continue your wird'], ['بالمصحف', 'In the mushaf'], ['صفحتك الحالية', 'Your current page'], ['التنزيلات', 'Downloads'],
+        ['الاهتزاز: تشغيل', 'Vibration: on'], ['الاهتزاز: إيقاف', 'Vibration: off'], ['مشاركة التطبيق', 'Share the app'], ['انتسخ رابط التطبيق ✓', 'App link copied ✓'],
+        ['ⓘ الحقوق محفوظة', 'ⓘ All rights reserved'], ['الحقوق محفوظة', 'All rights reserved'], ['اسمح بالإشعارات أول، من «افحص الإشعارات» تحت', 'Allow notifications first, from “Check notifications” below'],
+        ['الخلفيات المرسومة من تصميم مُذكّر، ومقاطع الطبيعة من Pexels، والتلاوات من EveryAyah وmp3quran. للاستعمال الشخصي والمشاركة، مو للبيع.', 'Backgrounds are illustrated by Mudhakkir, nature clips are from Pexels, and recitations are from EveryAyah and mp3quran. For personal use and sharing, not for sale.'],
         // الإصدار 37: مرفقات الشكاوي
         ['أرفق صورة أو فيديو', 'Attach a photo or video'], ['10 ثواني', '10 sec'], ['شيل الصورة', 'Remove photo'], ['شيل الفيديو', 'Remove video'],
         ['جارٍ رفع الصورة…', 'Uploading the photo…'], ['جارٍ رفع الفيديو…', 'Uploading the video…'], ['اختار صورة لو سمحت.', 'Please choose a photo.'],

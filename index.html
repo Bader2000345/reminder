@@ -74,6 +74,7 @@
             <i class="side-sep" aria-hidden="true"></i>
             <button class="side-link" data-target="make"><small>اصنع</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 15l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="8.5" r="1.6"/></svg></button>
             <button class="side-link" data-target="feedback"><small>ملاحظات وشكاوي</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 5.5h16v10.5H10l-5 4v-4H4z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg></button>
+            <button class="side-link" id="menu-share" type="button"><small>مشاركة التطبيق</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/></svg></button>
             <button class="side-link" data-target="settings"><small>الإعدادات</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
         </nav>
         <button class="logout" aria-label="تسجيل الخروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg></button>
@@ -96,7 +97,7 @@
             <!-- ر2 «وصلك رد على ملاحظتك» وع1 إعلان من فريق مُذكّر (feedback.js) -->
             <div class="home-notes" id="home-notes" hidden></div>
             <header class="home-intro">
-                <div><p class="eyebrow">لوحتك اليومية في مُذكّر</p><h1 id="home-greeting"><b id="greeting-word">مرحباً</b><span id="greeting-name-wrap" hidden>، <button class="greeting-name" id="greeting-name" type="button" title="تعديل الاسم"></button></span></h1></div>
+                <div><p class="eyebrow">لوحتك اليومية في مُذكّر</p><h1 id="home-greeting" class="home-dhikr-h" hidden aria-hidden="true"><b id="greeting-word"></b></h1><p class="home-dhikr" id="home-dhikr" dir="rtl" lang="ar" role="button" tabindex="0" aria-live="polite" title="ذكر آخر"></p></div>
                 <div class="home-tools">
                     <div class="home-date"><i></i><span class="hd-lines"><span id="home-date-label">اليوم · —</span><small class="home-hijri" id="home-hijri" hidden></small></span></div>
                     <button class="theme-quick" id="theme-quick" type="button" aria-label="تبديل الوضع الفاتح والداكن" title="فاتح / داكن">
@@ -114,7 +115,7 @@
                     </div>
                     <ol class="dp-steps" id="dp-steps" aria-label="محطات يومك"></ol>
                 </section>
-                <article class="home-card dhikr-card">
+                <article class="home-card dhikr-card" hidden>
                     <span class="card-kicker">الذِكر التفاعلي التالي</span>
                     <h2 id="dhikr-card-title">خذ لحظة للذكر</h2>
                     <p class="dhikr-copy" id="dhikr-card-text">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</p>
@@ -154,7 +155,7 @@
                     <h2 id="friday-title">سورة الكهف والصلاة على النبي ﷺ</h2>
                     <p>«من قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين» <small>رواه الحاكم والبيهقي، وصححه الألباني في صحيح الجامع (6470)</small></p>
                 </div>
-                <button class="primary-button" id="friday-read" type="button">اقرأ الكهف</button>
+                <div class="fc-actions"><button class="primary-button" id="friday-read" type="button">اقرأ الكهف</button><button class="ghost-button" id="friday-done" type="button">قرأتها ✓</button></div>
             </section>
 
             <!-- تثبيت التطبيق: زر بضغطة واحدة + الطريقة تحته (يختفي داخل التطبيق المثبّت) -->
@@ -268,9 +269,11 @@
 
             <!-- الأذكار العامة الشاملة الداعمة للتصفح المباشر والبحث -->
             <section class="content-section" id="adhkar-general-section">
-                <div class="section-title"><div><span class="soft-label">أذكار وتسابيح يومية</span><h2>الأذكار العامة</h2></div></div>
+                <button class="q-fold" type="button" id="q-fold-adhkar" data-fold="adhkar-general" aria-expanded="false" aria-controls="adhkar-general"><span>الأذكار العامة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                <div id="adhkar-general" hidden>
                 <div class="adhkar-list" id="adhkar-list">
                     <!-- سيتم توليدها ديناميكياً وحفظها كاملاً -->
+                </div>
                 </div>
             </section>
             <footer><span>مُذكّر</span><span>أذكارك أقرب مما تتخيل</span></footer>
@@ -285,7 +288,7 @@
             <!-- الإصدار 28 (الورشة): السلسلة + تابع الورد + افتح المصحف بسطر واحد ← ورد اليوم مع آية ← ختمتي ← خيارات الختمة -->
             <div class="quran-tiles">
                 <div class="q-tile q-streak" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c4 0 6.5-2.6 6.5-6.3 0-3.7-3-6.2-4.6-9.2-.9 2.2-2.2 3.4-3.6 4.2.2-1.7-.4-3.4-1.3-4.7C7.2 7.6 5.5 10.6 5.5 14.7 5.5 18.4 8 21 12 21z"/></svg><b id="q-streak-n">ابدأ اليوم</b><small id="q-streak-sub">سلسلة الورد</small></div>
-                <button class="q-tile is-primary" id="q-continue" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/></svg><b>تابع الورد</b><small id="q-continue-sub">آية بآية</small></button>
+                <button class="q-tile is-primary" id="q-continue" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/></svg><b>أكمل وردك</b><small id="q-continue-sub">بالمصحف</small></button>
                 <button class="q-tile" id="reader-enter" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg><b>افتح المصحف</b><small id="reader-resume">من الصفحة 1</small></button>
             </div>
 
@@ -302,13 +305,13 @@
                     
                     <div class="wird-progress-wrap" aria-label="تقدم الورد"><div class="wird-progress-meta"><span class="q-moon" id="q-moon" aria-hidden="true"></span><span>تقدم وردك اليوم</span><strong id="wird-progress-label">0 / 10 آيات</strong></div><div class="wird-live-track"><span id="wird-live-progress"></span></div></div>
                     <div class="wird-summary">
-                        <div class="wird-stat"><strong id="wird-current-aya-num">1</strong><small>الآية الحالية</small></div>
+                        <div class="wird-stat"><strong id="wird-current-aya-num">1</strong><small>صفحتك الحالية</small></div>
                         <div class="wird-stat"><strong id="wird-total-target">10</strong><small>صفحات وردك اليوم</small></div>
                         <div class="wird-stat"><strong id="wird-khatma-display">30 يوماً</strong><small>مدّة الختمة</small></div>
                     </div>
 
                     <!-- بطاقة عرض الآية بآية -->
-                    <div class="single-verse-display">
+                    <div class="single-verse-display" hidden>
                         <span class="single-verse-num" id="verse-badge-num">الآية 1</span>
                         <div class="verse-zoom" role="group" aria-label="حجم خط الآية"><button type="button" data-verse-zoom="-1" aria-label="تصغير خط الآية">أ−</button><button type="button" data-verse-zoom="1" aria-label="تكبير خط الآية">أ+</button></div>
                         <div class="single-verse-content" id="single-verse-text">
@@ -321,15 +324,15 @@
                     <div class="wird-completion-banner" id="wird-finished-msg" role="status"></div>
 
                     <!-- الإصدار 28: القراية صارت «رزمة بطاقات» بملء الشاشة متل الأذكار (wird.js ← openFocus). الزرّين القدام مخفيين -->
-                    <button class="primary-button wird-open" id="wird-open" type="button">تابع الورد آية بآية</button>
-                    <div class="single-verse-nav">
+                    <button class="primary-button wird-open" id="wird-open" type="button" hidden>تابع الورد آية بآية</button>
+                    <div class="single-verse-nav" hidden>
                         <button class="primary-button hero-ghost" id="prev-verse-btn" type="button">السابقة</button>
                         <button class="primary-button wird-complete-btn hero-solid" id="next-verse-btn" type="button">أتممت هذه الآية <span aria-hidden="true">✓</span></button>
                     </div>
                     <div class="wird-action-row">
-                        <button class="focus-button" id="wird-page-btn" type="button">أتممت الصفحة</button>
-                        <button class="focus-button" id="wird-reader-btn" type="button">الورد بالمصحف</button>
-                        <button class="focus-button" id="wird-focus-btn" type="button">وضع التركيز</button>
+                        <button class="focus-button" id="wird-page-btn" type="button">انتقل للمصحف</button>
+                        <button class="focus-button" id="wird-reader-btn" type="button" hidden>الورد بالمصحف</button>
+                        <button class="focus-button" id="wird-focus-btn" type="button" hidden>وضع التركيز</button>
                         <button class="focus-button" type="button" id="wird-edit-btn">تعديل الورد</button>
                         <button class="focus-button" id="wird-new-khatma" type="button" hidden>ابدأ ختمة جديدة</button>
                     </div>
@@ -356,16 +359,21 @@
 
             <!-- خيارات إضافية: خطة الختمة، المصحف بدون نت (إ3)، المشاركة.
                  الإصدار 28: «إحصائيات الشهر» و«مشاركة إنجازي» إجوا لهون من الرئيسية (الأسبوع انخفى بالورشة) -->
-            <h2 class="shelf-t">ختمتك</h2>
-            <div class="glist" id="quran-more">
+            <!-- الإصدار 38-ب: مجموعتين مطويتين (ختمتك / التنزيلات)، الزر بيبدّل hidden تبع القائمة (المنطق بـ wird.js) -->
+            <button class="q-fold" type="button" id="q-fold-more" data-fold="quran-more" aria-expanded="false" aria-controls="quran-more"><span>ختمتك</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="glist" id="quran-more" hidden>
                 <button class="glist-row" type="button" id="q-plan"><strong>خطة الختمة</strong><small id="q-plan-sub">تعديل الورد اليومي</small></button>
+                <button class="glist-row" type="button" id="month-open"><strong>إحصائيات الشهر</strong><small>الورد والأذكار والتسبيح بكل يوم</small></button>
+                <button class="glist-row share-trigger" type="button" data-share="wird"><strong>مشاركة الورد</strong><small>صورة جميلة لوردك اليوم</small></button>
+                <button class="glist-row share-trigger" type="button" data-share="achievements"><strong>مشاركة إنجازي</strong><small>ورد اليوم والأذكار والتسبيح بصورة وحدة</small></button>
+            </div>
+            <button class="q-fold" type="button" id="q-fold-dl" data-fold="quran-dl" aria-expanded="false" aria-controls="quran-dl"><span>التنزيلات</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="glist" id="quran-dl" hidden>
                 <button class="glist-row" type="button" id="q-offline"><strong>المصحف بدون نت</strong><small id="q-offline-sub">نزّل المصحف كامل مرة وحدة (حوالي 2 ميغا) ليشتغل بلا نت</small></button>
                 <!-- الإصدار 36: مصحف المدينة (خط كل صفحة) والتلاوة سورة سورة -->
                 <button class="glist-row" type="button" id="q-madina-offline"><strong>مصحف المدينة بدون نت</strong><small id="q-madina-sub">نزّل صفحات مصحف المدينة كلها (حوالي 50 ميغا)</small></button>
                 <button class="glist-row" type="button" id="q-recite-dl"><strong>التلاوة بلا نت</strong><small>نزّل سور بصوت القارئ يلي بتحبو</small></button>
-                <button class="glist-row" type="button" id="month-open"><strong>إحصائيات الشهر</strong><small>الورد والأذكار والتسبيح بكل يوم</small></button>
-                <button class="glist-row share-trigger" type="button" data-share="wird"><strong>مشاركة الورد</strong><small>صورة جميلة لوردك اليوم</small></button>
-                <button class="glist-row share-trigger" type="button" data-share="achievements"><strong>مشاركة إنجازي</strong><small>ورد اليوم والأذكار والتسبيح بصورة وحدة</small></button>
+                <button class="glist-row" type="button" id="q-tafsir-dl"><strong>التفسير بلا نت</strong><small id="q-tafsir-sub">نزّل التفسير ليشتغل بلا نت</small></button>
             </div>
             <footer><span>مُذكّر</span><span>وقليل دائم خير من كثير منقطع</span></footer>
         </section>
@@ -389,7 +397,7 @@
                 <div class="tb-chips" id="tb-dhikr" role="radiogroup" aria-label="الذكر"></div>
                 <div class="tb-tools">
                     <div class="segmented tb-goal" id="tb-goal" role="group" aria-label="العدد"><button type="button" data-goal="33">33</button><button type="button" data-goal="100">100</button><button type="button" data-goal="0">بلا حد</button></div>
-                    <button class="ghost-button" id="tb-sound" type="button" aria-pressed="true">الصوت: تشغيل</button>
+                    <button class="ghost-button" id="tb-sound" type="button" aria-pressed="true">الاهتزاز: تشغيل</button>
                     <button class="ghost-button" id="tb-reset" type="button">تصفير</button>
                     <button class="primary-button" id="tb-mode-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>ملء الشاشة</button>
                 </div>
@@ -458,7 +466,7 @@
             <!-- ع3 (الإصدار 15): أقسام مفتوحة بلا بطاقات.
                  الإصدار 28 (الورشة): اسمك «سطر» أول شي ← المظهر والتاريخ «كل وحدة لحالها» ← بياناتك والتطبيق «سطور بمجموعة» -->
             <section class="settings-list">
-                <article class="setting-card name-setting" id="name-setting">
+                <article class="setting-card name-setting" id="name-setting" hidden>
                     <div class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
                     <div style="flex:1;">
                         <h2>اسمك</h2>
@@ -668,6 +676,7 @@
                         <div class="vm-rec" id="vm-rec" hidden><i aria-hidden="true"></i><span id="vm-rec-t">جارٍ التسجيل…</span></div>
                         <div class="vm-busy" id="vm-busy" hidden><b id="vm-busy-t">جارٍ تحميل التلاوة…</b><span class="vm-bar"><i id="vm-bar-i"></i></span><button type="button" class="vm-cancel" id="vm-cancel">إلغاء</button></div>
                     </div>
+                    <div class="rights-bar" id="vm-rights"><span class="rights-by">مُذكّر<svg class="rights-badge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d4a94c"/><path d="M7.5 12.3l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><button type="button" class="rights-btn" data-rights>ⓘ الحقوق محفوظة</button></div>
                     <p class="vm-meta" id="vm-meta" aria-live="polite"></p>
                 </div>
                 <div class="vm-controls">
@@ -847,6 +856,7 @@
         <button class="cm-again" id="cm-again" type="button" aria-label="رسمة تانية للخلفية" title="رسمة تانية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
     </div>
     <div class="cm-stage" id="cm-stage"><canvas id="cm-canvas" role="img" aria-label="معاينة البطاقة"></canvas></div>
+    <div class="rights-bar cm-rights" id="cm-rights"><span class="rights-by">مُذكّر<svg class="rights-badge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d4a94c"/><path d="M7.5 12.3l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><button type="button" class="rights-btn" data-rights>ⓘ الحقوق محفوظة</button></div>
     <div class="cm-tools">
         <!-- ل1: زر واحد بيقلب كل الخلفيات فاتح أو داكن (الإصدار 24) -->
         <div class="cm-mode" id="cm-mode" role="radiogroup" aria-label="لون الخلفيات">
@@ -971,6 +981,11 @@
         <div class="lay-row">
             <span class="lay-label">الصفحات<small>تلقائي: صفحتين عالشاشة العريضة</small></span>
             <div class="segmented" id="reader-spread"><button type="button" data-spread="auto">تلقائي</button><button type="button" data-spread="one">صفحة</button><button type="button" data-spread="two">صفحتين</button></div>
+        </div>
+        <!-- الإصدار 39: التقليب: عرضي (صفحة صفحة) أو لتحت (الصفحات ورا بعض بتمرير متواصل) -->
+        <div class="lay-row">
+            <span class="lay-label">اتجاه التمرير<small>الصفحات بتمشي مع إصبعك</small></span>
+            <div class="segmented" id="reader-flow"><button type="button" data-flow="pages">يمين ويسار</button><button type="button" data-flow="scroll">لأسفل وفوق</button></div>
         </div>
         <!-- ش2: نمط «شريط الصفحات» تحت (كمان بالضغط المطوّل عليه) -->
         <div class="lay-row">

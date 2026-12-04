@@ -31,6 +31,7 @@ NotifyCheck.init();
 Reminders.init();
 syncNotifications();
 TimeContext.init();
+HomeDhikr.init();
 UserName.init();
 FridayReminder.init();
 Motion.init();

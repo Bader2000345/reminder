@@ -19,7 +19,6 @@ const TimeContext = (() => {
     function render() {
         const now = new Date(); slot = slotFor(now.getHours());
         const s = SLOTS[slot];
-        setText('greeting-word', greetingFor(now.getHours()));
         setText('home-date-label', now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }));
         setText('smart-title', s.title);
         setText('smart-description', s.desc);
@@ -53,6 +52,38 @@ const TimeContext = (() => {
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
     }
     return { init };
+})();
+
+// ===== ذكر قصير عشوائي بأعلى الرئيسية بدل التحية (الإصدار 38) =====
+// بيتغيّر كل ما انعرضت الرئيسية أو رجع التطبيق للواجهة، وبالضغط عليه؛ وما بيكرّر نفس الذكر مرتين ورا بعض
+const HomeDhikr = (() => {
+    let last = '';
+    const pool = () => {
+        const all = typeof GENERAL_ADHKAR_LIST !== 'undefined' && Array.isArray(GENERAL_ADHKAR_LIST) ? GENERAL_ADHKAR_LIST.filter(t => typeof t === 'string' && t.trim()) : [];
+        const short = all.filter(t => t.length <= 90);
+        return short.length ? short : all;
+    };
+    function next() {
+        const el = document.getElementById('home-dhikr'); if (!el) return;
+        const list = pool(); if (!list.length) return;
+        let t = last, n = 0;
+        while ((t === last || !t) && n++ < 12) t = list[Math.floor(Math.random() * list.length)];
+        last = t;
+        el.textContent = t;
+    }
+    function init() {
+        const el = document.getElementById('home-dhikr'); if (!el) return;
+        next();
+        el.addEventListener('click', next);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') next(); });
+        const page = document.getElementById('page-home');
+        if (page) {
+            let was = page.classList.contains('active-page');
+            new MutationObserver(() => { const now = page.classList.contains('active-page'); if (now && !was) next(); was = now; }).observe(page, { attributes: true, attributeFilter: ['class'] });
+        }
+    }
+    return { init, next };
 })();
 
 // ===== اسمك في التحية (ويناديك به المساعد) =====
@@ -112,13 +143,36 @@ const FridayReminder = (() => {
             time: '09:00', repeat: 'days', days: [5], date: '', since: since(), url: './?open=kahf'
         }];
     }
+    // الكهف من صفحة 293 لـ 304؛ بنحفظ آخر صفحة وقف عندها اليوم، وبنخبّي البطاقة إذا علّمها «قرأتها»
+    const KAHF_LAST = 304, POS = 'mudhakkir-kahf-pos', DONE = 'mudhakkir-kahf-done';
+    const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const savedPage = () => {
+        try { const p = JSON.parse(read(POS) || 'null'); const n = p && p.day === dayKey() ? Number(p.page) : 0; return n > KAHF_PAGE && n <= KAHF_LAST ? n : 0; } catch (e) { return 0; }
+    };
+    const isDone = () => read(DONE) === dayKey();
     function paintCard() {
         const card = document.getElementById('friday-card');
-        if (card) card.hidden = !(isOn() && isFriday());
+        if (card) card.hidden = !(isOn() && isFriday() && !isDone());
+        const b = document.getElementById('friday-read');
+        if (b) b.textContent = savedPage() ? 'كمّل الكهف' : 'اقرأ الكهف';
     }
     function openKahf() {
         navigateTo('quran');
-        if (typeof Reader !== 'undefined' && Reader.openAt) Reader.openAt(KAHF_PAGE, '18:1', true);
+        const p = savedPage();
+        if (typeof Reader !== 'undefined' && Reader.openAt) {
+            if (p) { Reader.openAt(p); Toast.show('كمّلنا من وين وقفت'); }
+            else Reader.openAt(KAHF_PAGE, '18:1', true);
+        }
+    }
+    function watchReader() {
+        if (typeof Reader === 'undefined' || !Reader.onPage) return;
+        Reader.onPage(pages => {
+            if (!isFriday()) return;
+            const inKahf = pages.filter(n => n >= KAHF_PAGE && n <= KAHF_LAST);
+            if (!inKahf.length) return;
+            write(POS, JSON.stringify({ day: dayKey(), page: Math.max(...inKahf) }));
+            paintCard();
+        });
     }
     function init() {
         const sw = document.getElementById('friday-switch');
@@ -133,6 +187,8 @@ const FridayReminder = (() => {
             });
         }
         document.getElementById('friday-read')?.addEventListener('click', openKahf);
+        document.getElementById('friday-done')?.addEventListener('click', () => { write(DONE, dayKey()); paintCard(); Toast.show('تقبّل الله منك، قراءة مباركة 🤍'); });
+        watchReader();
         // من إشعار الجمعة: ?open=kahf (فتح جديد) أو رسالة من sw.js (التطبيق مفتوح)
         const params = new URLSearchParams(location.search);
         if (params.get('open') === 'kahf') { history.replaceState(history.state, '', location.pathname); setTimeout(openKahf, 400); }

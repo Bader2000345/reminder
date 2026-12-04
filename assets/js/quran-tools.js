@@ -246,7 +246,59 @@ const Tafsir = (() => {
         .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
         .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
+    // الإصدار 39-ب: تفسير بلا نت — سورة كاملة بطلب واحد، مخزّنة بـ Cache API (البادئة mudhakkir-quran- بتنحفظ بالتحديثات)
+    const STORE = 'mudhakkir-quran-tafsir-v1';
+    const BULK = {
+        muyassar: s => [`https://api.quran.com/api/v4/tafsirs/16/by_chapter/${s}?per_page=300`, 'q'],
+        ibnkathir: s => [`https://api.quran.com/api/v4/tafsirs/14/by_chapter/${s}?per_page=300`, 'q'],
+        mukhtasar: s => [`https://quranenc.com/api/v1/translation/sura/arabic_mokhtasar/${s}`, 'e']
+    };
+    const keyUrl = (src, s) => new URL(`__mdk/tafsir/${src}/${s}`, document.baseURI).href;
+    const mem = {};
+    const hasCaches = () => typeof caches !== 'undefined';
+    async function offSurah(src, s) {
+        const k = src + '/' + s;
+        if (mem[k]) return mem[k];
+        if (!hasCaches()) return null;
+        try {
+            const r = await (await caches.open(STORE)).match(keyUrl(src, s));
+            return r ? (mem[k] = await r.json()) : null;
+        } catch (e) { return null; }
+    }
+    const off = {
+        // حجم السورة المخزّنة (0 إذا ما في)
+        async size(src, s) {
+            if (!hasCaches()) return 0;
+            try { const r = await (await caches.open(STORE)).match(keyUrl(src, s)); return r ? (await r.blob()).size : 0; } catch (e) { return 0; }
+        },
+        // ينزّل سورة كاملة ويخزّنها، وبيرجع الحجم بالبايت
+        async save(src, s) {
+            if (!hasCaches()) throw new Error('no-cache-api');
+            const [url, kind] = BULK[src](s);
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const j = await res.json(), map = {};
+            if (kind === 'q') (j.tafsirs || []).forEach(t => { const a = String(t.verse_key || '').split(':')[1], x = clean(t.text); if (a && x) map[a] = x; });
+            else (j.result || []).forEach(t => { const x = clean(t.translation); if (t.aya && x) map[t.aya] = x; });
+            if (!Object.keys(map).length) throw new Error('empty');
+            const body = JSON.stringify(map);
+            await (await caches.open(STORE)).put(keyUrl(src, s), new Response(body, { headers: { 'Content-Type': 'application/json' } }));
+            mem[src + '/' + s] = map;
+            return new Blob([body]).size;
+        },
+        async remove(src) {
+            Object.keys(mem).forEach(k => { if (k.startsWith(src + '/')) delete mem[k]; });
+            if (!hasCaches()) return;
+            try {
+                const c = await caches.open(STORE), pre = new URL(`__mdk/tafsir/${src}/`, document.baseURI).href;
+                for (const r of await c.keys()) if (r.url.startsWith(pre)) await c.delete(r);
+            } catch (e) {}
+        }
+    };
+
     async function get(src, s, a) {
+        const o = await offSurah(src, s);
+        if (o && o[a]) return o[a];
         const k = `${src}/${s}/${a}`;
         if (cache[k]) return cache[k].text;
         let text = '';
@@ -300,7 +352,7 @@ const Tafsir = (() => {
         load(current);
         return box;
     }
-    return { get, view, SOURCES };
+    return { get, view, SOURCES, off };
 })();
 
 // ===================== أدوات الآية (الضغط المطوّل) =====================

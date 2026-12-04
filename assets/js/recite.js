@@ -228,8 +228,9 @@ const Recite = (() => {
     let job = null; // { rid, s, done, total, cancel }
     const listeners = new Set();
     const notify = () => listeners.forEach(fn => { try { fn(); } catch (e) {} });
-    async function downloadSurah(rid, s) {
-        if (job) { Toast.show('في تنزيل شغّال، استنّى يخلص'); return; }
+    let bulk = null; // 39-أ: تنزيل القرآن كامل { rid, i, n, s, cancel }
+    async function downloadSurah(rid, s, fromBulk) {
+        if (job || (bulk && !fromBulk)) { Toast.show('في تنزيل شغّال، استنّى يخلص'); return; }
         if (!hasCaches) { Toast.show('متصفحك ما بيقدر يحفظ التلاوة'); return; }
         if (!navigator.onLine) { Toast.show('بدّك نت لتنزيل التلاوة'); return; }
         if (isWhole(rid)) return downloadWhole(rid, s);
@@ -320,8 +321,53 @@ const Recite = (() => {
         if (saved[rid]) { delete saved[rid][s]; persist(); }
         notify();
     }
+    // 39-أ: القرآن كامل لقارئ واحد، سورة ورا سورة (الحلقة على مستوى الموديول فبتكمّل لو انسكرت الشاشة)
+    async function downloadAll(rid) {
+        if (bulk || job) { Toast.show('في تنزيل شغّال، استنّى يخلص'); return; }
+        if (!hasCaches) { Toast.show('متصفحك ما بيقدر يحفظ التلاوة'); return; }
+        if (!navigator.onLine) { Toast.show('بدّك نت لتنزيل التلاوة'); return; }
+        let total = 0;
+        for (let s = 1; s <= 114; s++) if (!savedBytes(rid, s)) total += count(s) * rec(rid).kb * 1024;
+        if (!total) { Toast.show('القرآن كامل منزّل عندك ✓'); return; }
+        const gb = (total / 1073741824).toFixed(1);
+        if (!confirm(`حوالي ${gb} غيغا. خلّي الجوال على الواي فاي والشحن. نكمّل؟`)) return;
+        try { await navigator.storage?.persist?.(); } catch (e) {}
+        bulk = { rid, i: 0, n: 114, s: 0, cancel: false };
+        let failed = 0;
+        for (let s = 1; s <= 114 && !bulk.cancel; s++) {
+            bulk.i = s; bulk.s = s;
+            if (savedBytes(rid, s) > 0) continue;
+            if (!navigator.onLine) { failed += 115 - s; break; }
+            notify();
+            try { await downloadSurah(rid, s, true); } catch (e) {}
+            if (!bulk.cancel && !savedBytes(rid, s)) failed++;
+        }
+        const cancelled = bulk.cancel;
+        bulk = null;
+        notify();
+        if (cancelled) { Toast.show('وقّفنا التنزيل'); return; }
+        Toast.show(failed ? `خلص التنزيل، وفي ${ar(failed)} سور ما نزلوا، اضغط مرة تانية لتكمّلهن` : 'خلص تنزيل القرآن كامل ✓', 4200);
+    }
     function downloadView() {
         const r = rec(), v = qEl('div', 'rc-dl');
+        // 39-أ: تنزيل القرآن كامل
+        const box = qEl('div', 'rc-bulk');
+        let pick = r.id;
+        const paintBulk = () => {
+            const run = !!bulk;
+            const chips = RECITERS.map(x => `<button type="button" class="rc-bulk-chip" data-rid="${x.id}" aria-pressed="${(run ? bulk.rid : pick) === x.id}"${run ? ' disabled' : ''}>${qEsc(x.short)}</button>`).join('');
+            const nm = rec(run ? bulk.rid : pick).short;
+            box.innerHTML = `<div class="rc-bulk-chips" role="group" aria-label="القارئ">${chips}</div>`
+                + (run ? `<p class="rc-bulk-prog" role="status">جارٍ التنزيل: سورة ${ar(bulk.i)} من ${ar(bulk.n)} · ${qEsc(sn(bulk.s || 1))}</p><button type="button" class="rc-bulk-go stop" data-bulk="stop">وقّف</button>`
+                    : `<button type="button" class="rc-bulk-go" data-bulk="go"${job ? ' disabled' : ''}>نزّل القرآن كامل بصوت ${qEsc(nm)}</button>`);
+        };
+        box.addEventListener('click', e => {
+            const c = e.target.closest('[data-rid]'), g = e.target.closest('[data-bulk]');
+            if (c && !bulk) { pick = c.dataset.rid; paintBulk(); }
+            else if (g && g.dataset.bulk === 'stop') { if (bulk) bulk.cancel = true; if (job) job.cancel = true; }
+            else if (g && g.dataset.bulk === 'go') downloadAll(pick);
+        });
+        paintBulk();
         const lead = qEl('p', 'rc-dl-lead', `سور بصوت ${r.short}${r.note ? ' (' + r.note + ')' : ''}، كل سورة لحالها. بعد التنزيل بتسمعها بلا نت${r.surah ? '.' : '، وبتشتغل بصنع الفيديو كمان.'}`);
         const list = qEl('div', 'glist rc-dl-list');
         const curS = cur ? cur.s : (typeof Reader !== 'undefined' && Reader.firstKey() ? Number(Reader.firstKey().split(':')[0]) : 0);
@@ -341,13 +387,13 @@ const Recite = (() => {
             const b = e.target.closest('[data-act]'); if (!b) return;
             const s = Number(b.closest('[data-s]').dataset.s);
             if (b.dataset.act === 'get') downloadSurah(r.id, s);
-            else if (b.dataset.act === 'cancel') { if (job) job.cancel = true; }
+            else if (b.dataset.act === 'cancel') { if (job) job.cancel = true; if (bulk) bulk.cancel = true; }
             else if (b.dataset.act === 'del') removeSurah(r.id, s);
         });
-        const onChange = () => { if (!list.isConnected) { listeners.delete(onChange); return; } paintList(); };
+        const onChange = () => { if (!list.isConnected) { listeners.delete(onChange); return; } paintList(); paintBulk(); };
         listeners.add(onChange);
         paintList();
-        v.append(lead, list);
+        v.append(box, lead, list);
         return v;
     }
     const openDownloads = () => QSheet.open('التلاوة بلا نت', downloadView());

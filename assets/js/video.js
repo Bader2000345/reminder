@@ -179,6 +179,16 @@ const VideoMaker = (() => {
         x.fillText('مُذكّر', ix - gap, by + bh / 2 + 2);
         x.restore();
     }
+    // علامة مائية خفيفة عمودية عالحافة اليمين (الخلفيات هون دايمًا غامقة)
+    function drawMark(x) {
+        x.save();
+        x.font = '500 ' + Math.round(W * .011) + 'px "Readex Pro", sans-serif';
+        x.fillStyle = 'rgba(255,255,255,.35)'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.direction = 'ltr';
+        if ('letterSpacing' in x) x.letterSpacing = Math.round(W * .003) + 'px';
+        x.translate(W - Math.round(W * .022), H - Math.round(H * .04)); x.rotate(-Math.PI / 2);
+        x.fillText('MUDHAKKIR · مُذكّر', 0, 0);
+        x.restore();
+    }
     const fadeIn = .4, fadeOut = .3;
     function frame(x, t, live) {
         const a = audio;
@@ -192,6 +202,7 @@ const VideoMaker = (() => {
             }
         }
         drawBadge(x);
+        drawMark(x);
     }
 
     // ---------- النص والصوت ----------

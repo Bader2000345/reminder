@@ -145,9 +145,11 @@ function syncWirdAwake() {
 const QuranTabs = (() => {
     function show(tab = 'wird') {
         syncWirdAwake();
-        const target = tab === 'mushaf' ? document.getElementById('reader-enter') : document.querySelector('#quran-wird .single-verse-display');
+        const target = tab === 'mushaf' ? document.getElementById('reader-enter') : document.getElementById('q-continue');
         const page = document.getElementById('page-quran');
         if (!target || !page || !page.classList.contains('active-page')) return;
+        // الإصدار 38-ب: «ورد الآن» (إشعار الورد، الرئيسية) بيفتح المصحف على صفحة الورد بدل آية بآية
+        if (tab === 'wird-now' && typeof Wird !== 'undefined' && Wird.openReader) { setTimeout(() => Wird.openReader(), 150); return; }
         if (tab === 'mushaf' || tab === 'wird-now') setTimeout(() => target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 120);
     }
     function init() { syncWirdAwake(); }
@@ -236,6 +238,27 @@ const Menu = (() => {
     addEventListener('popstate', () => { if (isOpen()) close(true); });
     return { open, close };
 })();
+
+// «مشاركة التطبيق» بالقائمة: بيسكّر الدرج وبيفتح المشاركة، وإن ما توفّرت بينسخ الرابط
+document.getElementById('menu-share')?.addEventListener('click', async () => {
+    Menu.close();
+    const url = typeof SITE_URL !== 'undefined' ? SITE_URL : location.origin;
+    const text = 'مُذكّر — القرآن والأذكار والتذكير بمكان واحد، مجاني وبلا إعلانات 🤍';
+    try {
+        if (!navigator.share) throw new Error('no-share');
+        await navigator.share({ title: 'مُذكّر', text, url });
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        try { await navigator.clipboard.writeText(text + '\n' + url); Toast.show('انتسخ رابط التطبيق ✓'); }
+        catch (e2) { Toast.show(url); }
+    }
+});
+
+// «ⓘ الحقوق محفوظة» تحت معاينة البطاقة والفيديو
+document.addEventListener('click', e => {
+    if (!e.target.closest('[data-rights]')) return;
+    Toast.show('الخلفيات المرسومة من تصميم مُذكّر، ومقاطع الطبيعة من Pexels، والتلاوات من EveryAyah وmp3quran. للاستعمال الشخصي والمشاركة، مو للبيع.', 6000);
+});
 
 // «اصنع» (ص1): معاينة البطاقة من رسمات «صنع بطاقة» نفسها، و«فيديو» بيفتح صنع الفيديو (الإصدار 36، video.js)
 const MakePage = (() => {

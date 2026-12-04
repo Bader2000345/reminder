@@ -94,8 +94,9 @@ const Reminders = (() => {
             const actions = el('div', 'rem-actions');
             const test = el('button', 'ghost-button', 'جرّب إشعارًا الآن'); test.type = 'button';
             test.addEventListener('click', async () => {
+                // الإصدار 38: إشعار الجوال بس (ما في تنبيه منبثق جوّا التطبيق)
                 if (await Notifier.ensurePermission() === 'granted') { Notifier.system(r.title, r.text, 'rem-' + r.id); syncNotifications(); }
-                InAppReminder.show([r]);
+                else Toast.show('اسمح بالإشعارات أول، من «افحص الإشعارات» تحت', 3600);
                 render();
             });
             const edit = el('button', 'ghost-button', 'تعديل'); edit.type = 'button';
@@ -257,7 +258,6 @@ const Reminders = (() => {
         Object.keys(shown).forEach(k => { if (now - shown[k] > 3 * 864e5) delete shown[k]; });
         try { localStorage.setItem(SHOWN_KEY, JSON.stringify(shown)); } catch (e) {}
         fired.forEach(r => Notifier.system(r.title, r.text, 'rem-' + r.id));
-        InAppReminder.show(fired);
         render();
     }
 

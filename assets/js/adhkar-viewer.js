@@ -194,7 +194,14 @@ const AdhkarViewer = (() => {
         counts[idx]++;
         DailyStats.add('tasbeeh', 1);
         if (typeof WeekLog !== 'undefined') WeekLog.mark('a');
-        try { if (navigator.vibrate) navigator.vibrate(counts[idx] >= total ? [20, 40, 30] : 12); } catch (e) {}
+        // اهتزاز خفيف مع كل عدّة، وقوي لما يكمل الذكر، وأطول لما يخلص القسم (نفس مفتاح إعداد التسبيح)
+        try {
+            let vOn = true; try { vOn = localStorage.getItem('mudhakkir-tasbih-sound') !== 'off'; } catch (e) {}
+            if (vOn && navigator.vibrate) {
+                const done = counts[idx] >= total, last = done && idx >= items.length - 1;
+                navigator.vibrate(last ? [90, 60, 90, 60, 240] : done ? [80, 60, 160] : 12);
+            }
+        } catch (e) {}
         const btn = $('dk-counter');
         btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
         paintCounter(); paintChrome(); saveResume();

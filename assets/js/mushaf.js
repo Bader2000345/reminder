@@ -258,7 +258,9 @@ const Mushaf = (() => {
 
     // ---------- ضبط الحجم: الكلام بياخد عرض الشاشة، والسطور الـ١٥ بتتوزّع على طولها (متل آية) ----------
     // boxW: العرض المتاح لهالصفحة، fixed: حجم ثابت (للصفحتين المتقابلتين). بترجّع الحجم
-    function fit(card, boxW, fixed = 0) {
+    // wide (الإصدار 39): الصفحة بتاخد العرض كلو وطولها حسب الكلام (الجوال بالعرض، والتقليب «لتحت»)، بدل ما تنحشر بطول الشاشة
+    // maxH: بالشاشات الطويلة (لابتوب) الصفحة كمان ما بتطلع أطول من الشاشة، فالخط ما بيكبر زيادة
+    function fit(card, boxW, fixed = 0, wide = false, maxH = 0) {
         const body = card.querySelector('.qp-lines');
         if (!body) return 0;
         const rows = Number(body.style.getPropertyValue('--rows')) || 15;
@@ -278,7 +280,11 @@ const Mushaf = (() => {
         const opening = card.classList.contains('is-opening');
         const fsW = (boxW - padX * 2) / (maxW + (opening ? 3 : 0));
         const fsH = opening ? availH / (rows * 1.9 + 3) : availH / (rows * 1.42);
-        const fs = fixed || Math.max(6, Math.min(fsW, fsH, opening ? 40 : 52));
+        card.classList.toggle('is-flow', !!wide);
+        const tf = (top ? top.offsetHeight : 0) + (foot ? foot.offsetHeight : 0) + 12;
+        const fsMax = maxH ? (opening ? (maxH - tf) / (rows * 1.9 + 3) : (maxH - tf) / (rows * 1.6)) : Infinity;
+        card.style.setProperty('--qlh', wide && maxH ? '1.6' : '1.95');
+        const fs = fixed || (wide ? Math.max(10, Math.min(fsW, fsMax, opening ? 44 : 64)) : Math.max(6, Math.min(fsW, fsH, opening ? 40 : 52)));
         card.style.setProperty('--qfs', fs.toFixed(2) + 'px');
         card.style.setProperty('--qw', (maxW * fs).toFixed(1) + 'px');
         card.style.setProperty('--qpad', padX.toFixed(1) + 'px');

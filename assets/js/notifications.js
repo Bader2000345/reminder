@@ -496,7 +496,8 @@ if (SW_OK) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     navigator.serviceWorker.addEventListener('message', e => {
         if (e.data?.type !== 'mdk-reminder') return;
-        if (document.visibilityState === 'visible') InAppReminder.show(e.data.reminders || []);
+        // الإصدار 38 (طلب صاحب التطبيق): ما في تنبيه منبثق جوّا التطبيق، منكتفي بإشعار الجوال من برّا
+        // (InAppReminder لسا موجود بس ما عاد ينادى)
         Reminders.render();
     });
 }
