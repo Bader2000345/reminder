@@ -18,7 +18,12 @@ const Motion = (() => {
     }
     // (التموّج عند الضغط انشال بالإصدار 14: الضغط صار توهّج ذهبي بالـ CSS — ز3)
     function init() {
-        if (reduce.matches || !('IntersectionObserver' in window)) return;
+        // الإصدار 39: بلا ظهور تدريجي لعناصر القوائم (كان يرجع يشتغل بعد البحث أو الكبس ← «ريستارت للبطاقات»)
+        const REVEAL_ON = false;
+        if (REVEAL_ON && !reduce.matches && 'IntersectionObserver' in window) revealInit();
+        logoTilt();
+    }
+    function revealInit() {
         io = new IntersectionObserver(entries => entries.forEach(en => {
             if (!en.isIntersecting) return;
             const n = en.target; n.dataset.revealed = '1';
@@ -33,6 +38,9 @@ const Motion = (() => {
             if (n.matches(REVEAL)) { if (n.parentElement) observe(n.parentElement); } else observe(n);
         })))
             .observe(document.querySelector('.main-content'), { childList: true, subtree: true });
+    }
+    function logoTilt() {
+        if (reduce.matches) return;
         // الشعار يميل مع المؤشر
         const logo = document.querySelector('.brand-mark');
         logo?.addEventListener('pointermove', e => {

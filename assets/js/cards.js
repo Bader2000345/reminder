@@ -45,17 +45,7 @@ const Cards = (() => {
     }
     const spec = () => (size === 'story' ? { W: 1080, H: 1920, kind: 'story' } : size === 'reels' ? { W: 1080, H: 1920, kind: 'reels' } : size === 'square' ? { W: 1080, H: 1080, kind: 'square' } : deviceSpec());
 
-    // علامة مائية خفيفة عمودية عالحافة اليمين (بس لما يكون في كتابة، الخلفية العارية بلا شعار)
-    function watermark(ctx, W, H, light) {
-        ctx.save();
-        ctx.font = `500 ${Math.max(10, Math.round(W * .011))}px "Readex Pro", sans-serif`;
-        ctx.fillStyle = light ? 'rgba(28,40,34,.3)' : 'rgba(255,255,255,.35)';
-        ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
-        if ('letterSpacing' in ctx) ctx.letterSpacing = Math.round(W * .003) + 'px';
-        ctx.translate(W - Math.round(W * .022), H - Math.round(H * .04)); ctx.rotate(-Math.PI / 2);
-        ctx.fillText('MUDHAKKIR · مُذكّر', 0, 0);
-        ctx.restore();
-    }
+    // الحقوق جوّا الصورة: «مُذكّر ✓» بالزاوية بيرسمها CardArt.text (بدل العلامة المائية العمودية القديمة)
 
     function render(canvas, W, H, kind, sign) {
         canvas.width = W; canvas.height = H;
@@ -65,11 +55,11 @@ const Cards = (() => {
         // صورة المستخدم (ك1): التطبيق بيختار مكان الكتابة ولونها حسب الصورة نفسها
         if (photo) {
             const g = CardArt.photo(ctx, W, H, photo.img, photo);
-            if (!bare && item) { const st = CardArt.photoStyle(canvas, kind); CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : st.layout, style: st, sign: sign && !badge, badge }); watermark(ctx, W, H, !!st.light); }
+            if (!bare && item) { const st = CardArt.photoStyle(canvas, kind); CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : st.layout, style: st, sign: sign && !badge, badge }); }
             return g;
         }
         const st = CardArt.draw(ctx, W, H, style, seed, mode);
-        if (!bare && item) { CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : 'auto', style: st, sign: sign && !badge, badge }); watermark(ctx, W, H, !!(st && st.light)); }
+        if (!bare && item) { CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : 'auto', style: st, sign: sign && !badge, badge }); }
         return null;
     }
 

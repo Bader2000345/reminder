@@ -70,6 +70,14 @@ const HomeDhikr = (() => {
         while ((t === last || !t) && n++ < 12) t = list[Math.floor(Math.random() * list.length)];
         last = t;
         el.textContent = t;
+        fit(el);
+    }
+    // الإصدار 39: مكان الذكر طولو ثابت (CSS)؛ إذا الذكر أطول من 3 سطور منصغّر الخط شوي شوي لحتى يساع
+    function fit(el) {
+        el.style.fontSize = '';
+        const base = parseFloat(getComputedStyle(el).fontSize) || 24;
+        let fs = base;
+        while (el.scrollHeight > el.clientHeight + 1 && fs > 15) { fs -= 1; el.style.fontSize = fs + 'px'; }
     }
     function init() {
         const el = document.getElementById('home-dhikr'); if (!el) return;
@@ -77,6 +85,7 @@ const HomeDhikr = (() => {
         el.addEventListener('click', next);
         el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') next(); });
+        let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => fit(el), 150); });
         const page = document.getElementById('page-home');
         if (page) {
             let was = page.classList.contains('active-page');

@@ -609,32 +609,55 @@ html { overscroll-behavior-y:none; }
 
 /* ===== الإصدار 30: ر2 «يومك» بالرئيسية (معرض الرئيسية) ===== */
 #page-home .hw-card[hidden] { display:none !important; }
-#page-home .day-path { background:var(--nl-card); color:var(--nl-ink); box-shadow:var(--frame-ring); border-radius:22px; padding:18px 18px 10px; display:grid; gap:8px; }
-.dp-head { display:flex; align-items:center; gap:14px; }
-.dp-ring { --p:0; width:74px; height:74px; border-radius:50%; flex:none; display:grid; place-items:center;
-  background:conic-gradient(var(--nl-fill) calc(var(--p) * 1%), color-mix(in srgb, var(--nl-ink) 10%, transparent) 0); transition:background .4s ease-out; }
-.dp-ring span { width:60px; height:60px; border-radius:50%; background:var(--nl-card); display:grid; place-items:center; font:700 17px/1 var(--title-font); color:var(--nl-ink); font-variant-numeric:tabular-nums; }
-.dp-head h2 { margin:0; font:700 23px/1.3 var(--title-font); color:var(--nl-ink); }
-.dp-head p { margin:2px 0 0; color:var(--nl-mut); font-size:14px; }
+/* الإصدار 39 (معرض «الرئيسية وآية اليوم»: ي1 «هادي»): نفس «يومك» بس أخف: دائرة أصغر، سطور أقصر،
+   الخالص باهت ونقطتو زمرّدية، ويلي وقتو هلّق نقطتو دهبية وعليه «ابدأ» لحالو */
+#page-home .day-path { background:var(--nl-card); color:var(--nl-ink); box-shadow:var(--frame-ring); border-radius:22px; padding:14px 16px 6px; display:grid; gap:4px; }
+.dp-head { display:flex; align-items:center; gap:12px; }
+.dp-ring { --p:0; width:56px; height:56px; border-radius:50%; flex:none; display:grid; place-items:center;
+  background:conic-gradient(var(--nl-fill) calc(var(--p) * 1%), color-mix(in srgb, var(--nl-ink) 10%, transparent) 0); transition:background .3s ease-out; }
+.dp-ring span { width:45px; height:45px; border-radius:50%; background:var(--nl-card); display:grid; place-items:center; font:700 14px/1 var(--title-font); color:var(--nl-ink); font-variant-numeric:tabular-nums; }
+.dp-head h2 { margin:0; font:700 20px/1.3 var(--title-font); color:var(--nl-ink); }
+.dp-head p { margin:1px 0 0; color:var(--nl-mut); font-size:13.5px; }
 .dp-steps { list-style:none; margin:0; padding:0; display:grid; }
-.dp-step button { position:relative; width:100%; min-height:58px; display:grid; grid-template-columns:32px minmax(0, 1fr) auto; gap:12px; align-items:center;
-  padding:8px 2px; border:0; background:none; color:var(--nl-ink); font:inherit; text-align:start; cursor:pointer; border-radius:14px; }
+.dp-step button { position:relative; width:100%; min-height:48px; display:grid; grid-template-columns:26px minmax(0, 1fr) auto; gap:11px; align-items:center;
+  padding:5px 2px; border:0; background:none; color:var(--nl-ink); font:inherit; text-align:start; cursor:pointer; border-radius:14px; }
 .dp-step button:hover { background:color-mix(in srgb, var(--nl-ink) 4%, transparent); }
 .dp-step button:active { transform:translateY(1px); }
 /* خط بين النقاط */
-.dp-step + .dp-step button::before { content:""; position:absolute; inset-inline-start:17px; top:-14px; height:24px; width:2px; border-radius:2px; background:color-mix(in srgb, var(--nl-ink) 12%, transparent); }
-.dp-step.is-ok + .dp-step button::before { background:var(--nl-fill); }
-.dp-dot { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:14px; font-weight:700; line-height:1;
-  border:2px solid color-mix(in srgb, var(--nl-ink) 16%, transparent); background:var(--nl-bg); color:var(--nl-mut); }
-.is-ok .dp-dot { background:var(--nl-fill); border-color:var(--nl-fill); color:var(--nl-fill-ink); }
-.is-now .dp-dot { background:var(--nl-ac2); border-color:var(--nl-ac2); color:var(--nl-fill-ink); font-size:10px; box-shadow:0 0 0 5px color-mix(in srgb, var(--nl-ac2) 24%, transparent); }
+.dp-step + .dp-step button::before { content:""; position:absolute; inset-inline-start:14px; top:-11px; height:20px; width:2px; border-radius:2px; background:color-mix(in srgb, var(--nl-ink) 12%, transparent); }
+.dp-step.is-ok + .dp-step button::before { background:color-mix(in srgb, var(--nl-ac) 45%, transparent); }
+.dp-dot { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; line-height:1;
+  border:1.5px solid color-mix(in srgb, var(--nl-ink) 16%, transparent); background:var(--nl-bg); color:var(--nl-mut); }
+.is-ok .dp-dot { background:var(--nl-ac); border-color:var(--nl-ac); color:var(--nl-aci); }
+.is-now .dp-dot { background:var(--nl-fill); border-color:var(--nl-fill); }
 .dp-txt { min-width:0; }
-.dp-txt b { display:block; font-weight:600; font-size:15.5px; line-height:1.4; }
-.dp-txt small { display:block; color:var(--nl-mut); font-size:13px; line-height:1.5; }
+.dp-txt b { display:block; font-weight:600; font-size:15px; line-height:1.4; }
+.dp-txt small { display:block; color:var(--nl-mut); font-size:12.5px; line-height:1.5; }
 .is-ok .dp-txt b, .is-later .dp-txt b { color:var(--nl-mut); font-weight:500; }
 .dp-go { font-style:normal; font-weight:700; font-size:13px; padding:7px 14px; border-radius:12px; background:var(--nl-fill); color:var(--nl-fill-ink); white-space:nowrap; }
-:is(.is-missed, .is-open) .dp-go { background:color-mix(in srgb, var(--nl-ink) 8%, transparent); color:var(--nl-ink); }
-@media (prefers-reduced-motion: reduce) { .dp-ring { transition:none; } }
+
+/* «آية اليوم» تحت «يومك»: مساحة ثابتة (--da-fs الحجم الأساسي، وDailyAyah.fit بيصغّر الطويلة لحتى تلبق) */
+#page-home .day-ayah { background:var(--nl-card); color:var(--nl-ink); border-radius:22px; padding:12px 16px 6px; display:grid; gap:2px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nl-ink) 9%, transparent); }
+#page-home .day-ayah[hidden] { display:none; }
+.da-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.da-head h2 { margin:0; font:600 13.5px/1.4 var(--font-main); color:var(--nl-ac2-ink); }
+.da-ref { font-size:13px; color:var(--nl-mut); white-space:nowrap; }
+.da-text { --da-fs:22px; width:100%; height:126px; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:0 4px;
+  border:0; border-radius:14px; background:none; color:var(--nl-ink); font:inherit; text-align:center; cursor:pointer; }
+.da-text span { font-family:"Amiri Quran", "Amiri", serif; font-size:var(--da-fs); line-height:1.9; text-wrap:balance; }
+.da-acts { display:flex; justify-content:center; gap:4px; }
+.da-act { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px 12px; border:0; border-radius:12px; background:none;
+  color:var(--nl-ac); font:600 13.5px/1 var(--font-main); cursor:pointer; }
+.da-act svg { width:18px; height:18px; flex:none; }
+:is(.da-act, .da-text):hover { background:color-mix(in srgb, var(--nl-ink) 4%, transparent); }
+:is(.da-act, .da-text):active { transform:translateY(1px); }
+/* عاللابتوب: «يومك» والآية جنب بعض، والآية بنص بطاقتها */
+@media (min-width:900px) {
+  #page-home .home-dashboard { grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr) !important; align-items:stretch; }
+  #page-home .day-ayah { align-content:center; padding-block:16px 10px; }
+  .da-text { --da-fs:24px; height:190px; }
+}@media (prefers-reduced-motion: reduce) { .dp-ring { transition:none; } }
 
 /* ===== الإصدار 30: بالمتصفح الرئيسية = صفحة التثبيت (install.js ← #page-home.is-install، و html.web-guess أول لحظة) ===== */
 .web-hero { display:none; }

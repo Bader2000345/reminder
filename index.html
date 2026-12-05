@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <!-- الإصدار 32 (الأمان): المتصفح ما بيشغّل غير سكربتات التطبيق نفسه، وما بيتصل إلا بالسيرفر ومصادر القرآن والتفسير والخطوط.
          فحتى لو انحشر كود بنص ما، ما بيشتغل ولا بيقدر يبعت بيانات لبرّا. أي مصدر جديد (API، خط، صور) لازم ينضاف هون. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://everyayah.com https://cdn.mp3quran.net https://mudhakkir-push.bader-bm-2000.workers.dev https://api.alquran.cloud https://api.quran.com https://quranenc.com https://cdn.jsdelivr.net https://static.qurancdn.com https://verses.quran.foundation; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -114,6 +114,16 @@
                         <div><h2 id="dp-title">يومك</h2><p id="dp-line">يومك لسا ببدايتو</p></div>
                     </div>
                     <ol class="dp-steps" id="dp-steps" aria-label="محطات يومك"></ol>
+                </section>
+                <!-- الإصدار 39 (معرض «الرئيسية وآية اليوم»: ي1 «هادي»): آية قصيرة كل يوم، نفسها لكل الناس بنفس اليوم.
+                     النص من assets/js/ayat-data.js، وبيكتبها home.js ← DailyAyah. مساحتها ثابتة، والطويلة بيصغر خطها -->
+                <section class="day-ayah" id="day-ayah" aria-labelledby="da-title">
+                    <div class="da-head"><h2 id="da-title">آية اليوم</h2><span class="da-ref" id="da-ref"></span></div>
+                    <button class="da-text" id="da-text" type="button" title="افتح المصحف عند الآية"><span id="da-words" dir="rtl" lang="ar"></span></button>
+                    <div class="da-acts">
+                        <button class="da-act" id="da-read" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"/><path d="M12 6v14.5"/></svg>اقرأ بالمصحف</button>
+                        <button class="da-act" id="da-share" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></svg>شاركها</button>
+                    </div>
                 </section>
                 <article class="home-card dhikr-card" hidden>
                     <span class="card-kicker">الذِكر التفاعلي التالي</span>
@@ -985,7 +995,7 @@
         <!-- الإصدار 39: التقليب: عرضي (صفحة صفحة) أو لتحت (الصفحات ورا بعض بتمرير متواصل) -->
         <div class="lay-row">
             <span class="lay-label">اتجاه التمرير<small>الصفحات بتمشي مع إصبعك</small></span>
-            <div class="segmented" id="reader-flow"><button type="button" data-flow="pages">يمين ويسار</button><button type="button" data-flow="scroll">لأسفل وفوق</button></div>
+            <div class="segmented" id="reader-flow"><button type="button" data-flow="scroll">رأسي</button><button type="button" data-flow="pages">أفقي</button></div>
         </div>
         <!-- ش2: نمط «شريط الصفحات» تحت (كمان بالضغط المطوّل عليه) -->
         <div class="lay-row">
@@ -1124,6 +1134,7 @@
 <script src="assets/js/install.js" defer></script>
 <script src="assets/js/fx.js" defer></script>
 <script src="assets/js/tasbih.js" defer></script>
+<script src="assets/js/ayat-data.js" defer></script>
 <script src="assets/js/home.js" defer></script>
 <script src="assets/js/share.js" defer></script>
 <script src="assets/js/extras.js" defer></script>

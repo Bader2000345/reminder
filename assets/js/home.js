@@ -108,10 +108,11 @@ const DayPath = (() => {
         $('dp-ring').style.setProperty('--p', String(n * 25));
         $('dp-count').textContent = `${ar(n)}/${ar(4)}`;
         $('dp-line').textContent = LINES[n];
+        // الإصدار 39 (ي1 «هادي»): زر «ابدأ/كمّل» بس عالمحطة يلي وقتها هلّق. الباقي السطر كلو بينكبس، والسطر الصغير بيقول شو فيه
         box.innerHTML = list.map(s => `<li class="dp-step is-${s.state}"><button type="button" data-step="${s.key}"${s.state === 'now' ? ' aria-current="step"' : ''}>
-            <span class="dp-dot" aria-hidden="true">${s.ok ? '✓' : s.state === 'now' ? '●' : ''}</span>
+            <span class="dp-dot" aria-hidden="true">${s.ok ? '✓' : ''}</span>
             <span class="dp-txt"><b>${TITLE[s.key]}</b><small>${s.sub}</small></span>
-            ${s.ok || s.state === 'later' ? '' : `<em class="dp-go">${s.go}</em>`}</button></li>`).join('');
+            ${s.state === 'now' ? `<em class="dp-go">${s.go}</em>` : ''}</button></li>`).join('');
     }
     function open(key) {
         if (key === 'wird') { navigateTo('quran'); setTimeout(() => $('q-continue')?.click(), 350); return; }
@@ -129,6 +130,59 @@ const DayPath = (() => {
         if (page) new MutationObserver(() => { if (page.classList.contains('active-page')) render(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
     }
     return { init, mark, render };
+})();
+
+// ===== الإصدار 39: «آية اليوم» (معرض «الرئيسية وآية اليوم»: ي1 «هادي») =====
+// آية قصيرة كل يوم من AYAT_DATA (ayat-data.js، مولّد بـ tools/build-daily-ayat.mjs من نفس مصدر المصحف).
+// نفسها لكل الناس بنفس اليوم: رقم اليوم × 37 (ما بيتقاسم مع 91 = 7×13)، فبتلف عالآيات كلها قبل ما ترجع، ومو بترتيب الملف.
+// المساحة ثابتة (.da-text)، والآية الطويلة بيصغر خطها لحتى تلبق بدل ما تطوّل الصفحة.
+// كبسة عالآية أو «اقرأ بالمصحف» ← المصحف عند الآية وبتضوي. «شاركها» ← «اصنع» والآية جاهزة.
+const DailyAyah = (() => {
+    const $ = id => document.getElementById(id);
+    const ar = n => Number(n).toLocaleString('ar-EG-u-nu-latn');
+    const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    const surah = s => (typeof SURAH_NAMES !== 'undefined' && SURAH_NAMES[s - 1]) || '';
+    let cur = null, shown = null;
+    function pick(n) {
+        if (typeof AYAT_DATA === 'undefined' || !AYAT_DATA.length) return null;
+        const N = AYAT_DATA.length, r = AYAT_DATA[((n * 37) % N + N) % N];
+        return { s: r[0], a: r[1], page: r[2], text: r[3] };
+    }
+    // بيبلّش من الحجم الأساسي (--da-fs) وبيصغّر نص بكسل لحتى تلبق (أصغر شي 14)
+    function fit() {
+        const box = $('da-text'), w = $('da-words'); if (!box || !w || !box.clientHeight) return;
+        let fs = parseFloat(getComputedStyle(box).getPropertyValue('--da-fs')) || 22;
+        w.style.fontSize = fs + 'px';
+        while (w.offsetHeight > box.clientHeight && fs > 14) { fs -= .5; w.style.fontSize = fs + 'px'; }
+    }
+    function render() {
+        const sec = $('day-ayah'); if (!sec) return;
+        const n = dayNum(); if (n === shown) return;
+        const a = pick(n); if (!a) { sec.hidden = true; return; }
+        cur = a; shown = n;
+        $('da-words').textContent = a.text;
+        $('da-ref').textContent = `${surah(a.s)} ${ar(a.a)}`;
+        $('da-text').setAttribute('aria-label', `${a.text}، ${surah(a.s)} ${ar(a.a)}. افتح المصحف عند الآية`);
+        fit();
+    }
+    function read() { if (cur && typeof Reader !== 'undefined') Reader.openAt(cur.page, `${cur.s}:${cur.a}`); }
+    function share() { if (cur && typeof Cards !== 'undefined') Cards.open({ kind: 'ayah', text: cur.text, ref: `[${surah(cur.s)}: ${ar(cur.a)}]` }); }
+    function init() {
+        if (!$('day-ayah')) return;
+        render();
+        $('da-text').addEventListener('click', read);
+        $('da-read').addEventListener('click', read);
+        $('da-share').addEventListener('click', share);
+        // يوم جديد والتطبيق مفتوح، أو رجع عليه بعد نص الليل
+        setInterval(render, 60000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+        let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 150); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+        // إذا فتح التطبيق على صفحة تانية، الآية مخفية وما بتنقاس: منقيسها لما تبين الرئيسية
+        const page = $('page-home');
+        if (page) new MutationObserver(() => { if (page.classList.contains('active-page')) fit(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
+    }
+    return { init, render, fit, today: () => cur };
 })();
 
 // ===== تفاعلات لوحة التحكم الرئيسية =====

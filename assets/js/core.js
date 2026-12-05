@@ -113,6 +113,40 @@ function updateNavPill(instant = false) {
 }
 addEventListener('resize', () => updateNavPill(true));
 
+// ---------- الهزّة (الإصدار 39، شكوى: «الهزّة مو شغّالة» بالمسبحة والأذكار) ----------
+// - كانت مربوطة بمفتاح الصوت القديم: يلي كان مطفّي الصوت انطفتلو الهزّة. صار إلها مفتاح جديد (شغّالة أول مرة).
+// - 12 جزء من الثانية قصيرة كتير، أغلب الجوالات ما بتحسّها: أقل شي 35.
+// - الآيفون ما فيه navigator.vibrate: منكبس «مفتاح» مخفي (input switch) وسفاري بيعطي نقرة خفيفة (iOS 18 وطالع).
+const Haptic = (() => {
+    const KEY = 'mudhakkir-vibrate';
+    const PAT = { tap: 35, done: [60, 50, 120], end: [80, 60, 80, 60, 220] };
+    let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
+    let iosLabel = null;
+    const canVibrate = () => typeof navigator.vibrate === 'function';
+    function iosTick() {
+        if (!iosLabel) {
+            iosLabel = document.createElement('label');
+            iosLabel.setAttribute('aria-hidden', 'true');
+            iosLabel.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:0';
+            const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
+            iosLabel.append(sw); document.body.append(iosLabel);
+        }
+        try { iosLabel.click(); } catch (e) {}
+    }
+    function buzz(kind = 'tap') {
+        if (!on) return;
+        try {
+            if (canVibrate()) navigator.vibrate(PAT[kind] || PAT.tap);
+            else { iosTick(); if (kind !== 'tap') setTimeout(iosTick, 140); }
+        } catch (e) {}
+    }
+    function set(v) { on = !!v; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {} }
+    return { buzz, set, get on() { return on; } };
+})();
+
+// الإصدار 39: سفاري الآيفون بيتجاهل user-scalable=no ← منمنع حركة التكبير بإصبعين نفسها
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+
 // صفحة «القرآن» (الإصدار 12): تبويبا «الورد اليومي» و«المصحف»، والتبويب الأخير محفوظ
 // إ3: الشاشة ما بتطفي وقت القراءة (المصحف، وضع التركيز، الورد). كل جزء بيطلب بسبب خاص فيه،
 // والقفل بيتحرّر إذا ما في ولا سبب، أو الصفحة مخفية، أو ما في ولا لمسة من 10 دقايق (حتى ما تخلص البطارية).
@@ -164,7 +198,6 @@ const PAGE_ALIAS = { 'free-reading': ['quran', 'mushaf'], wird: ['quran', 'wird'
 const NAV_PARENT = { dev: 'settings', cards: 'make', video: 'make' };
 function navigateTo(pageId, tab) {
     if (PAGE_ALIAS[pageId]) [pageId, tab] = PAGE_ALIAS[pageId];
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const current = document.querySelector('.page-view.active-page');
     const from = current ? current.id.replace('page-', '') : null;
     const swap = () => {
@@ -185,25 +218,9 @@ function navigateTo(pageId, tab) {
         window.scrollTo({ top: 0, behavior: 'auto' });
         if (pageId === 'quran' && tab) QuranTabs.show(tab);
     };
-    // انتقال ناعم بين الصفحات. بالمؤثرات الخفيفة: بلا لقطة للصفحة (أخف على الجوال)، الصفحة الجديدة بتظهر بتلاشٍ 150ms
-    if (!reduce && from && from !== pageId && document.documentElement.classList.contains('fx-lite')) {
-        swap();
-        const p = document.getElementById('page-' + pageId);
-        if (p) {
-            p.classList.remove('page-enter'); void p.offsetWidth; p.classList.add('page-enter');
-            const end = e => { if (e.target !== p) return; p.classList.remove('page-enter'); p.removeEventListener('animationend', end); };
-            p.addEventListener('animationend', end);
-        }
-        return;
-    }
-    if (!document.startViewTransition || reduce || document.hidden || !from || from === pageId || document.body.classList.contains('immersive')) return swap();
-    const html = document.documentElement;
-    html.dataset.vt = PAGE_ORDER.indexOf(pageId) >= PAGE_ORDER.indexOf(from) ? 'page-fwd' : 'page-back';
-    const vt = document.startViewTransition(swap);
-    // احتياط: إن توقف الرسم (نافذة مخفية مثلًا) لا تبقى صورة الصفحة القديمة عالقة
-    const guard = setTimeout(() => { try { vt.skipTransition(); } catch (e) {} }, 1200);
-    const done = () => { clearTimeout(guard); if (html.dataset.vt && html.dataset.vt.startsWith('page')) delete html.dataset.vt; };
-    vt.finished.then(done, done); vt.ready.catch(() => {});
+    // الإصدار 39 (شكوى: «كل ما فوت على صفحة بيعمل تأثير كأنو ريستارت للبطاقات»): الصفحة بتطلع دغري،
+    // بلا انزلاق ولا تلاشي ولا بطاقات بتطلع ورا بعض. التطبيق بيحس أثبت وأسرع.
+    swap();
 }
 
 document.querySelectorAll('[data-target]').forEach(btn => {

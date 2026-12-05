@@ -546,6 +546,26 @@ const CardArt = (() => {
     if (kind === 'square') return { x: w * .12, y: h * .14, w: w * .76, h: h * .72 };
     return { x: w * .24, y: h * .2, w: w * .52, h: h * .6 }; // لابتوب
   }
+  // «مُذكّر ✓» تحت باليمين: الاسم، وجنبو دائرة دهبية فيها صح (نفس شارة الحقوق بالتطبيق)
+  function mark(ctx, w, h, light, kind, u) {
+    const fs = 15 * u, r = fs * .56, m = Math.max(16 * u, w * .045);
+    const by = h - (kind === 'story' ? h * .1 : kind === 'phone' ? h * .06 : m * 1.1);
+    ctx.save();
+    ctx.globalAlpha = 1; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${fs}px "Noto Kufi Arabic", "Readex Pro", sans-serif`;
+    const tw = ctx.measureText('مُذكّر').width;
+    // الشارة عاليمين والاسم عشمالها (متل «مُذكّر✓» بالتطبيق بس بالعربي من اليمين)
+    const bx = w - m - r, tx = bx - r - fs * .35;
+    ctx.shadowColor = light ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.55)'; ctx.shadowBlur = fs * .45;
+    ctx.fillStyle = light ? '#1f2a24' : '#ffffff';
+    ctx.fillText('مُذكّر', tx, by + fs * .08);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#d4a94c'; ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * .22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(bx - r * .45, by + r * .02); ctx.lineTo(bx - r * .1, by + r * .36); ctx.lineTo(bx + r * .47, by - r * .3); ctx.stroke();
+    ctx.restore();
+    return tw;
+  }
   function wrap(ctx, text, maxW) { const words = text.split(/\s+/), lines = []; let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (line && ctx.measureText(t).width > maxW) { lines.push(line); line = wd; } else line = t; } if (line) lines.push(line); return lines; }
   const GOLD = { gold: ['#fbe6a8', '#e2bb64', '#b88a3a'], golddark: ['#b88a3a', '#8f6720', '#6b4a12'] };
   // o: { kind: phone|story|square|desktop, layout: auto|center|upper|lower, style, sign: «مُذكّر» تحت (بالمشاركة بس) }
@@ -577,7 +597,8 @@ const CardArt = (() => {
     ctx.beginPath(); ctx.moveTo(cx, dy - 5 * u); ctx.lineTo(cx + 5 * u, dy); ctx.lineTo(cx, dy + 5 * u); ctx.lineTo(cx - 5 * u, dy); ctx.closePath(); ctx.fill();
     for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * (half + 4 * u), dy, 1.6 * u, 0, TAU); ctx.fill(); }
     if (item.ref) { ctx.font = `500 ${refSize}px "Readex Pro", sans-serif`; ctx.fillText(item.ref, cx, dy + refSize * 2); }
-    if (o.sign) { ctx.globalAlpha = .75; ctx.font = `600 ${13 * u}px "Readex Pro", sans-serif`; ctx.fillStyle = st.light ? '#4b4038' : '#f3ecdc'; ctx.fillText('مُذكّر', w / 2, h - (o.kind === 'story' ? h * .1 : h * .035)); }
+    // الحقوق جوّا الصورة (طلب صاحب التطبيق، 39): «مُذكّر» وعلامة صح دهبية بالزاوية، متل شريط الحقوق بالتطبيق
+    if (!o.badge) mark(ctx, w, h, st.light, o.kind, u);
     // شارة مُذكّر (ريلز، ش1): أيقونة التطبيق واسمو بكبسولة تحت الآية، واضحة ومعروفة وبعيدة عن أزرار إنستغرام
     if (o.badge && o.badge.complete && o.badge.naturalWidth) {
       const bs = 34 * u, pad = 10 * u, gap = 10 * u;

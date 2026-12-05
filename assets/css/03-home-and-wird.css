@@ -94,6 +94,10 @@ html, body { touch-action:manipulation; -webkit-text-size-adjust:100%; text-size
    العناصر يلي إلها لمس خاص (pan-x، pan-y، none: المصحف، وضع التسبيح، سحب الصورة) بتضل متل ما هي لأن قاعدتها أقوى من *،
    والتكبير بإصبعين بيضل شغّال لمين بدّو ياه */
 * { touch-action:manipulation; }
+/* الإصدار 39 (شكوى: «التطبيق بيكبر وبيصغر بأي صفحة»): بطّل في تكبير بإصبعين كمان — التطبيق متل تطبيق عادي.
+   pan-x pan-y = تمرير بس، بلا تكبير ولا كبستين. (مع viewport ‎user-scalable=no، وgesturestart للآيفون بـ core.js)
+   المصحف النصي لسا بيكبّر الخط بإصبعين لأنو بيقرا اللمسات بنفسو */
+html, body, * { touch-action:pan-x pan-y; }
 /* الإصدار 22: شريط التمرير الرمادي العريض عاللابتوب ← الصفحة بلا شريط (التمرير بالعجلة واللمس بيضل شغّال)،
    وأي شريط جوّا نافذة أو لوحة رفيع وبلون التطبيق */
 * { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--gold) 50%, transparent) transparent; }

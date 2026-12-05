@@ -39,6 +39,7 @@ UpdateNotice.init();
 Install.init();
 Wird.init();
 DayPath.init();
+DailyAyah.init();
 WirdIntro.init();
 WirdReminder.initRow();
 QuranOffline.init();

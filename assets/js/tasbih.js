@@ -33,7 +33,8 @@ const Tasbih = (() => {
     let count = Math.max(0, Number(store.get(KEY.count, 0)) || 0);
     let goal = Number(store.get(KEY.goal, 33)); if (!GOALS.includes(goal)) goal = 33;
     let dhikr = DHIKR.find(d => d.id === store.get(KEY.dhikr, 'subhan')) || DHIKR[0];
-    let soundOn = store.get(KEY.sound, 'on') !== 'off';
+    // الإصدار 39: «الاهتزاز» صار بـ Haptic (core.js) وبمفتاح جديد، مو مفتاح الصوت القديم
+    let soundOn = Haptic.on;
     const listeners = new Set();
 
     // ---------- الحالة المشتقة ----------
@@ -54,7 +55,7 @@ const Tasbih = (() => {
 
     // ---------- الصوت والاهتزاز ----------
     // الإصدار 38: اهتزاز بدل الصوت (soundOn اسمو القديم بس معناه «الاهتزاز» — نفس مفتاح التخزين)
-    const buzz = p => { if (!soundOn) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+    const buzz = kind => { if (soundOn) Haptic.buzz(kind); };
     // ك2 (الإصدار 14): مع كل تسبيحة موجة ذهبية بتطلع من حوالين المسبحة (الرئيسية، الصفحة، الوضع)
     function wave(el) {
         if (!el || reduce.matches) return;
@@ -68,7 +69,7 @@ const Tasbih = (() => {
         count += 1; store.set(KEY.count, count);
         if (typeof DailyStats !== 'undefined') DailyStats.add('tasbeeh', 1);
         const completed = count % (goal || 33) === 0;
-        if (completed) buzz([80, 60, 160]); else buzz(12);
+        buzz(completed ? 'done' : 'tap');
         return emit({ completed, added: true });
     }
     function reset() { count = 0; store.set(KEY.count, 0); return emit(); }
@@ -79,7 +80,7 @@ const Tasbih = (() => {
         count = 0; store.set(KEY.count, 0); // ذكر جديد = عدّ جديد
         return emit();
     }
-    function toggleSound() { soundOn = !soundOn; store.set(KEY.sound, soundOn ? 'on' : 'off'); return emit(); }
+    function toggleSound() { soundOn = !soundOn; Haptic.set(soundOn); if (soundOn) Haptic.buzz('tap'); return emit(); }
 
     // ---------- صفحة التسبيح ----------
     function page() {

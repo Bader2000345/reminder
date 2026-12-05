@@ -272,7 +272,8 @@ const Mushaf = (() => {
         const widths = ins.map(x => x.offsetWidth + 1);
         body.classList.remove('is-measuring');
         const longest = Math.max(1, ...widths), maxW = Math.max(longest / 20, 13.2);
-        const padX = Math.min(26, Math.max(12, boxW * .035));
+        // الإصدار 39 (5 كانون الأول «الحواف كبيرة»): بالصفحة العريضة الحافة أصغر، فالكلام أكبر
+        const padX = wide ? Math.min(20, Math.max(7, boxW * .022)) : Math.min(26, Math.max(12, boxW * .035));
         // الارتفاع المتاح للسطور: الصفحة ناقص راسها وتذييلها
         const top = card.querySelector('.pg-top'), foot = card.querySelector('.pg-foot');
         const availH = card.clientHeight - (top ? top.offsetHeight : 0) - (foot ? foot.offsetHeight : 0) - 8;
@@ -283,7 +284,8 @@ const Mushaf = (() => {
         card.classList.toggle('is-flow', !!wide);
         const tf = (top ? top.offsetHeight : 0) + (foot ? foot.offsetHeight : 0) + 12;
         const fsMax = maxH ? (opening ? (maxH - tf) / (rows * 1.9 + 3) : (maxH - tf) / (rows * 1.6)) : Infinity;
-        card.style.setProperty('--qlh', wide && maxH ? '1.6' : '1.95');
+        // السطور أقرب لبعض بالصفحة العريضة (متل «آية»)
+        card.style.setProperty('--qlh', wide ? (maxH ? '1.6' : '1.8') : '1.95');
         const fs = fixed || (wide ? Math.max(10, Math.min(fsW, fsMax, opening ? 44 : 64)) : Math.max(6, Math.min(fsW, fsH, opening ? 40 : 52)));
         card.style.setProperty('--qfs', fs.toFixed(2) + 'px');
         card.style.setProperty('--qw', (maxW * fs).toFixed(1) + 'px');

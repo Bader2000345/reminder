@@ -123,7 +123,8 @@ const FX = (() => {
     function init() {
         pattern();
         beams();
-        pages();
+        // الإصدار 39: البطاقات ما عادت تطلع ورا بعض كل ما تفوت على صفحة (كان بيحسّ متل ريستارت). pages() باقية بس ما بتشتغل
+        void pages;
     }
     return { init, textIn, ticker, get lite() { return isLite(); } };
 })();

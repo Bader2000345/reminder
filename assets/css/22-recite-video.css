@@ -229,16 +229,24 @@ html[dir="ltr"] #app-menu .brand-mark { align-self:flex-end !important; }
 .reader-stage[data-fit="w"] .rd-spread { height:auto; min-height:100%; }
 .qp.is-flow { height:auto !important; overflow:visible; }
 .qp.is-flow .qp-lines { flex:none; grid-template-rows:repeat(var(--rows, 15), calc(var(--qfs) * var(--qlh, 1.95))); }
-.qp.is-flow .pg-top { margin-top:calc(env(safe-area-inset-top, 0px) + 4px); }
-.qp.is-flow .pg-foot { margin-bottom:6px; }
-/* «لتحت»: الصفحات ورا بعض وبيناتهن خط رفيع (متل تطبيقات المصحف)، ومسافة تحت حتى «شريط الصفحات» ما يغطّي آخر سطر */
+.qp.is-flow .pg-top { margin-top:4px; }
+.qp.is-flow .pg-foot { margin-bottom:4px; }
+/* «رأسي»: الصفحات ورا بعض (كل سطر صفحة، أو صفحتين جنب بعض عالجوال بالعرض)، ومسافة تحت حتى «شريط الصفحات» ما يغطّي آخر سطر */
 .rd-flow { display:flex; flex-direction:column; width:100%; padding-bottom:calc(120px + env(safe-area-inset-bottom, 0px)); }
-.rd-flow > .qp, .rd-flow > .tp { flex:none; width:100%; }
-/* بين الصفحات فراغ متل «آية» (رقم الصفحة تحت، وراس الصفحة الجاية بعد الفراغ) */
-.rd-flow > * + * { margin-top:clamp(28px, 7vh, 64px); }
+.rd-row { display:flex; flex:none; width:100%; justify-content:center; align-items:flex-start; }
+.rd-row > .qp, .rd-row > .tp { flex:1 1 0; min-width:0; }
+.rd-row.is-two > .qp:first-child, .rd-row.is-two > .tp:first-child { box-shadow:inset -1px 0 0 var(--qp-line); }
+html[dir="ltr"] .rd-row.is-two > :first-child { box-shadow:inset 1px 0 0 var(--qp-line); }
+/* بين الصفحات فراغ صغير وخط رفيع (5 كانون الأول: «الفراغ بين الصفحات كبير») */
+.rd-flow > * + * { margin-top:10px; border-top:1px solid var(--qp-line); padding-top:4px; }
+/* التمرير بيوقف عند أول كل صفحة، وما بينط أكتر من صفحة بالسحبة (5 كانون الأول: «التمرير بيهرب») */
+/* بس لما الصفحة على قد الشاشة (الجوال بالطول، data-snap من reader.js). الصفحة الأطول من الشاشة (لابتوب، الجوال بالعرض،
+   النصي) تمريرها حر، لأنو الوقوف الإجباري كان يعلّق عجلة الماوس بآخر الصفحة */
+.reader .reader-stage[data-flow="1"][data-snap="1"] { scroll-snap-type:y mandatory; }
+.reader-stage[data-snap="1"] .rd-flow > .rd-row { scroll-snap-align:start; scroll-snap-stop:always; }
 /* عالشاشات العريضة: الصفحة بعرض كتاب بالنص */
-.qp.is-flow { max-width:680px; margin-inline:auto; }
-.rd-flow > .tp { max-width:760px; margin-inline:auto; }
+.qp.is-flow { max-width:580px; margin-inline:auto; }
+.rd-row > .tp { max-width:760px; margin-inline:auto; }
 .reader-stage[data-flow="1"][data-mode="text"] .tp { padding-bottom:0; }
 /* شريط الصفحات متل «آية»: كل صفحة ورقة صغيرة فيها سطور ورقمها تحتها */
 .rd-pager .pg-tile { width:34px; height:auto; display:grid; justify-items:center; gap:3px; background:none !important; transform:none !important; padding:2px 0; }
@@ -279,3 +287,21 @@ html[dir="ltr"] .reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread
 .reader-stage[data-flow="x"][data-mode="text"] .rd-hflow > .rd-spread { align-items:flex-start; }
 .reader-stage[data-flow="x"][data-mode="text"] .rd-hflow > .rd-spread > .tp { min-height:100%; }
 /* (نهاية 39-ج) */
+
+/* ===================== الإصدار 39-د: ملاحظات صاحب التطبيق (5 كانون الأول) ===================== */
+/* «كل ما فوت على صفحة بيعمل تأثير كأنو ريستارت»: بلا حركة دخول للصفحة ولا للبطاقات ولا للتبويبات */
+.page-view.active-page > *, .page-view.page-enter, .quran-pane:not([hidden]) { animation:none !important; }
+.fx-card-wait, .fx-card-in, .reveal, .reveal.in { animation:none !important; opacity:1 !important; transform:none !important; filter:none !important; }
+
+/* «الأصفر حوالين البطاقة بالرئيسية»: بدل الخط الدهبي جوّا البطاقة، حدّ رفيع هادي */
+#page-home :is(.day-path, .dhikr-card, .hijri-card, .friday-card, .install-card) { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nl-ink) 9%, transparent) !important; }
+
+/* «الذكر فوق كل ما يتغيّر بتطول الصفحة وبتقصر»: مكانو بطول ثابت (3 سطور)، والذكر الطويل بيصغر خطّو (time-context.js) */
+#page-home .home-dhikr { height:calc(3 * 1.7 * 24px); display:flex; align-items:center; overflow:hidden; text-wrap:balance; }
+@media (min-width:641px) { #page-home .home-dhikr { height:calc(3 * 1.7 * 26px); } }
+
+/* «حسب وقتك» بالأذكار: كانوا شريط بيفوت بالحيط ← شبكة جوّا الصفحة (2×2 عالجوال، 4 عالشاشة العريضة) */
+#page-adhkar .shelf { display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); overflow:visible !important; scroll-snap-type:none !important; }
+@media (min-width:760px) { #page-adhkar .shelf { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+#page-adhkar .shelf-card { flex:none !important; min-width:0; }
+/* (نهاية 39-د) */

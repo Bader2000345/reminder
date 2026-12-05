@@ -162,7 +162,9 @@ const I18n = (() => {
         ['تشغيل', 'Play'], ['إيقاف مؤقت', 'Pause'], ['القارئ', 'Reciter'], ['نزّل', 'Download'], ['احذف', 'Delete'],
         // الإصدار 39
         ['التقليب', 'Page turning'], ['عرضي', 'Sideways'], ['لتحت', 'Downward'], ['لتحت: الصفحات ورا بعض متل الكتاب الطويل', 'Downward: pages one after another, like a long scroll'],
-        ['اتجاه التمرير', 'Scroll direction'], ['الصفحات بتمشي مع إصبعك', 'Pages follow your finger'], ['يمين ويسار', 'Left & right'], ['لأسفل وفوق', 'Up & down'],
+        ['اتجاه التمرير', 'Scroll direction'], ['الصفحات بتمشي مع إصبعك', 'Pages follow your finger'], ['يمين ويسار', 'Left & right'], ['لأسفل وفوق', 'Up & down'], ['رأسي', 'Vertical'], ['أفقي', 'Horizontal'],
+        // الإصدار 39: «آية اليوم» بالرئيسية (الآية نفسها بتضل بالعربي)
+        ['آية اليوم', 'Verse of the day'], ['اقرأ بالمصحف', 'Read in the mushaf'], ['شاركها', 'Share it'], ['افتح المصحف عند الآية', 'Open the mushaf at this verse'],
         ['انتقل للمصحف', 'Go to the mushaf'], ['وقّف', 'Stop'], ['وقّفنا التنزيل', 'Download stopped'], ['خلص تنزيل القرآن كامل ✓', 'The full Quran is downloaded ✓'], ['القرآن كامل منزّل عندك ✓', 'The full Quran is already downloaded ✓'],
         ['التفسير بلا نت', 'Tafsir offline'], ['نزّل التفسير ليشتغل بلا نت', 'Download tafsir to use it offline'], ['كمّل', 'Resume'], ['بدّك نت لتنزيل التفسير', 'You need internet to download tafsir'],
         ['نزّل التفسير على جهازك مرة وحدة وبعدها بتقراه بلا نت. التنزيل بيكمّل بالخلفية حتى لو سكّرت هاللوحة.', 'Download tafsir once and read it offline. It keeps downloading even if you close this panel.'],
