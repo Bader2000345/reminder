@@ -80,7 +80,7 @@ const Tasbih = (() => {
         count = 0; store.set(KEY.count, 0); // ذكر جديد = عدّ جديد
         return emit();
     }
-    function toggleSound() { soundOn = !soundOn; Haptic.set(soundOn); if (soundOn) Haptic.buzz('tap'); return emit(); }
+    function toggleSound() { soundOn = !soundOn; Haptic.set(soundOn); if (soundOn) Haptic.test(); return emit(); }
 
     // ---------- صفحة التسبيح ----------
     function page() {

@@ -264,10 +264,13 @@ html[dir="ltr"] .rd-row.is-two > :first-child { box-shadow:inset 1px 0 0 var(--q
 html[dir="ltr"] .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-body { right:auto; left:max(8px, env(safe-area-inset-left, 0px)); }
 .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-strip {
   flex-direction:column; align-items:center; gap:8px; height:100%; overflow-x:hidden; overflow-y:auto; padding:0;
-  scroll-snap-type:y mandatory; overscroll-behavior:contain; touch-action:pan-y;
+  overscroll-behavior:contain; touch-action:none;
   -webkit-mask-image:linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask-image:linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
 }
 .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-strip::before, .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-strip::after { flex:0 0 calc(50% - 26px); }
+/* «تمرير الصفحات» (ضغط مطوّل عالشريط ثم سحب): الشريط بيكبّر شوي ليعرف المستخدم إنو ماسكو */
+.pg-strip.is-scrub { cursor:grabbing; }
+.pg-strip.is-scrub .pg-tile.is-c i { transform:scale(1.12); transition:transform var(--m-100, 100ms) ease; }
 /* «يمين ويسار» (متل «آية»): الصفحات لاصقة ببعض بالعرض، بتمشي مع الإصبع وبتوقف عالصفحة (reader.js: renderH) */
 .reader .reader-stage[data-flow="x"] { overflow:hidden !important; }
 .rd-hflow {
@@ -300,8 +303,5 @@ html[dir="ltr"] .reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread
 #page-home .home-dhikr { height:calc(3 * 1.7 * 24px); display:flex; align-items:center; overflow:hidden; text-wrap:balance; }
 @media (min-width:641px) { #page-home .home-dhikr { height:calc(3 * 1.7 * 26px); } }
 
-/* «حسب وقتك» بالأذكار: كانوا شريط بيفوت بالحيط ← شبكة جوّا الصفحة (2×2 عالجوال، 4 عالشاشة العريضة) */
-#page-adhkar .shelf { display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); overflow:visible !important; scroll-snap-type:none !important; }
-@media (min-width:760px) { #page-adhkar .shelf { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
-#page-adhkar .shelf-card { flex:none !important; min-width:0; }
+/* «حسب وقتك» بالأذكار: رجعت شريط بينسحب وكل البطاقات بنفس القياس (7 كانون الأول)، شوف 21-new-look.css */
 /* (نهاية 39-د) */

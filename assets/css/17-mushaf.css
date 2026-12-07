@@ -166,7 +166,7 @@
 .pg-body { min-height:38px; display:flex; flex-direction:column; justify-content:center; }
 /* الصفحات: شرائح صغيرة، والصفحة المعروضة زمرّدية، وأول كل سورة أغمق */
 .pg-strip {
-  display:flex; gap:4px; overflow-x:auto; overflow-y:hidden; padding:4px 0; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; touch-action:pan-x;
+  display:flex; gap:4px; overflow-x:auto; overflow-y:hidden; padding:4px 0; scrollbar-width:none; overscroll-behavior-x:contain; touch-action:none;
   -webkit-mask-image:linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image:linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
 .pg-strip::-webkit-scrollbar { display:none; }

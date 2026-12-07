@@ -3,6 +3,7 @@
  * محرّك «صنع بطاقة»: خلفيات مرسومة بالكود (بلا صور ولا نت) + كتابة الذكر أو الآية بمكان مريح حسب الجهاز.
  *   CardArt.draw(ctx, w, h, style, seed, mode, opts) ← mode: 'dark' | 'light'، opts.mosque === false بيشيل المسجد
  *   CardArt.text(ctx, w, h, item, opts)               ← بيكتب { text, ref, kind:'ayah'|'dhikr' } بالمنطقة الآمنة لـ opts.kind
+ *   CardArt.stamp(ctx, w, h, style, kind, badge)      ← علامة الحقوق «مُذكّر ✓» للصور بلا كتابة (text بتحطها لحالها)
  *   CardArt.ORDER                                     ← ترتيب الخلفيات بشاشة الصنع
  *   CardArt.photo(ctx, w, h, img, view) + photoStyle(canvas, kind) ← صورة المستخدم بالمقاس، ومكان الكتابة ولونها حسب الصورة
  * كل خلفية: modes.dark و modes.light (ألوان الرسم + لون الكتابة ink + accent + scrim)، و def النسخة الأصلية.
@@ -600,18 +601,30 @@ const CardArt = (() => {
     // الحقوق جوّا الصورة (طلب صاحب التطبيق، 39): «مُذكّر» وعلامة صح دهبية بالزاوية، متل شريط الحقوق بالتطبيق
     if (!o.badge) mark(ctx, w, h, st.light, o.kind, u);
     // شارة مُذكّر (ريلز، ش1): أيقونة التطبيق واسمو بكبسولة تحت الآية، واضحة ومعروفة وبعيدة عن أزرار إنستغرام
-    if (o.badge && o.badge.complete && o.badge.naturalWidth) {
-      const bs = 34 * u, pad = 10 * u, gap = 10 * u;
-      ctx.font = `700 ${17 * u}px "Noto Kufi Arabic", "Readex Pro", sans-serif`;
-      const tw = ctx.measureText('مُذكّر').width, bw = pad + bs + gap + tw + pad * 1.6, bh = bs + pad * 1.2;
-      const by = Math.min(dy + (item.ref ? refSize * 3.4 : refSize * 2), z.y + z.h + 40 * u), bx = cx - bw / 2;
-      ctx.globalAlpha = 1; ctx.fillStyle = st.light ? 'rgba(255,255,255,.78)' : 'rgba(10,20,16,.42)';
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
-      const ix = bx + bw - pad - bs, iy = by + (bh - bs) / 2;
-      ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, bs, bs, bs * .24); ctx.clip(); ctx.drawImage(o.badge, ix, iy, bs, bs); ctx.restore();
-      ctx.textAlign = 'right'; ctx.direction = 'rtl'; ctx.textBaseline = 'middle'; ctx.fillStyle = st.light ? '#1f2d27' : '#ffffff';
-      ctx.fillText('مُذكّر', ix - gap, by + bh / 2 + 1 * u);
-    }
+    if (o.badge && o.badge.complete && o.badge.naturalWidth) pill(ctx, st, o.badge, u, cx, Math.min(dy + (item.ref ? refSize * 3.4 : refSize * 2), z.y + z.h + 40 * u));
+    ctx.restore();
+  }
+  // الكبسولة: أيقونة التطبيق واسمو، بنص الصورة (cx) وبارتفاع by
+  function pill(ctx, st, badge, u, cx, by) {
+    const bs = 34 * u, pad = 10 * u, gap = 10 * u;
+    ctx.save();
+    ctx.font = `700 ${17 * u}px "Noto Kufi Arabic", "Readex Pro", sans-serif`;
+    const tw = ctx.measureText('مُذكّر').width, bw = pad + bs + gap + tw + pad * 1.6, bh = bs + pad * 1.2, bx = cx - bw / 2;
+    ctx.globalAlpha = 1; ctx.fillStyle = st.light ? 'rgba(255,255,255,.78)' : 'rgba(10,20,16,.42)';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
+    const ix = bx + bw - pad - bs, iy = by + (bh - bs) / 2;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, bs, bs, bs * .24); ctx.clip(); ctx.drawImage(badge, ix, iy, bs, bs); ctx.restore();
+    ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = st.light ? '#1f2d27' : '#ffffff';
+    ctx.fillText('مُذكّر', ix - gap, by + bh / 2 + 1 * u);
+    ctx.restore();
+  }
+  // الحقوق للصور بلا كتابة (خلفية لحالها أو صورة المستخدم، 7 كانون الأول: «ولسا داخل الصور ما حطيت علامة مائية متل الفيديوهات»):
+  // نفس «مُذكّر ✓» بالزاوية، وبالريلز كبسولة مُذكّر بمكان آمن بعيد عن أزرار إنستغرام. st: يلي رجّعو draw/photoStyle (فيه light)
+  function stamp(ctx, w, h, st, kind, badge) {
+    const u = Math.min(w, h) / 400;
+    ctx.save(); ctx.direction = 'rtl'; ctx.textBaseline = 'alphabetic';
+    if (kind === 'reels' && badge && badge.complete && badge.naturalWidth) pill(ctx, st || {}, badge, u, w / 2, h * .62);
+    else mark(ctx, w, h, !!(st && st.light), kind, u);
     ctx.restore();
   }
   // ---------- صورة المستخدم («أضف خلفية»، الإصدار 24، معرض 12: ق3 ك1) ----------
@@ -649,5 +662,5 @@ const CardArt = (() => {
     // الظل ورا الكتابة أقوى كل ما كانت الصورة مزحومة أكتر
     return { name: 'صورتك', zone: 'center', layout: best.layout, light, ink: light ? '#1d1b18' : '#ffffff', accent: light ? '#7a5a26' : '#ecca78', scrim: light ? '#ffffff' : '#000000', scrimA: Math.min(.82, Math.max(light ? .55 : .4, .35 + best.busy * 5)) };
   }
-  return { draw, text, photo, photoGeom, photoStyle, STYLES, ORDER };
+  return { draw, text, stamp, photo, photoGeom, photoStyle, STYLES, ORDER };
 })();

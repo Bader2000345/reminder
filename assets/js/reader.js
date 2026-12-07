@@ -258,11 +258,30 @@ const Reader = (() => {
         current = { n: pages[0], pages, s: Number(row.firstElementChild.dataset.surah) || QuranData.surahAtPage(pages[0]) };
         paintPager(pages, current.s);
         afterRender(pages);
-        await growFlow(1);
-        await growFlow(-1);
+        await topUpFlow();
     }
-    // التمرير واقف = ما في إصبع، وما تحرّك من 160 جزء من الثانية
-    const vBusyMoving = () => hTouching || performance.now() - vLastScroll < 160;
+    // 3 صفحات جاهزة قدّام وصفحة قبل (بس وقت ما يكون التمرير واقف)
+    async function topUpFlow() {
+        const f = flow;
+        for (let i = 0; i < 4 && flow === f && aheadRows() < 3 && lastRowPage() < TOTAL; i++) if (!(await growFlow(1))) break;
+        if (flow === f && stage.scrollTop < stage.clientHeight * .6) await growFlow(-1);
+    }
+    // اللمس: الإصبع نازل. إذا ضاع touchend (مثلًا الصفحة يلي لمسناها انشالت) ما منضل نظنو نازل أكتر من ثانية ونص
+    let hTouching = false, touchAt = 0;
+    const touchBusy = () => hTouching && performance.now() - touchAt < 1500;
+    // «لسا عم يمشي؟» منقيس مكان التمرير نفسو ومنقارنو بمكانو وقت آخر حدث scroll، مو بس وقت آخر حدث:
+    // الجوال البطيء بيتأخر بإرسال الأحداث والصفحة لسا بتمشي، فكنّا نظنها وقفت ونغيّر بالصفحات وهي عم تتحرك (شكوى 7 كانون الأول)
+    // (المكان وقت آخر حدث بيتسجّل بـonFlowScroll/onHScroll؛ إذا اختلف عن مكانو هلق = في حركة لسا ما وصل حدثها)
+    let vLastTop = 0;
+    // (إذا اختلف المكان وما وصل أي حدث من نص ثانية تقريبًا فالفرق مو حركة، منعتبرو واقف)
+    function vMoving() {
+        const now = performance.now(), top = stage.scrollTop;
+        if (now - vLastScroll < 160) return true;
+        if (Math.abs(top - vLastTop) > .5) { if (now - vLastScroll < 700) return true; vLastTop = top; }
+        return false;
+    }
+    // التمرير واقف = ما في إصبع، ومكانو ثابت، وما وصل حدث scroll من 160 جزء من الثانية
+    const vBusyMoving = () => touchBusy() || vMoving();
     async function vSettled(f) {
         while (flow === f && vBusyMoving()) await new Promise(r => setTimeout(r, 90));
     }
@@ -274,50 +293,70 @@ const Reader = (() => {
         f.busy = true;
         try {
             const row = await makeRow(spreadOf(n));
-            // الزيادة تحت ما بتحرّك شي؛ فوق بتزيح الصفحات، فمنستنى لحتى يوقف التمرير
-            if (dir < 0) await vSettled(f);
+            // منستنى لحتى يوقف التمرير بالحالتين: الزيادة فوق بتزيح الصفحات، والزيادة تحت (ضبط الصفحة أول مرة بياخد ربع ثانية)
+            // كانت توقّف الحركة بنص الطريق
+            await vSettled(f);
             if (flow !== f || token !== f.my) return false;
-            const keep = rowOf(shownSpread[0]), y0 = keep ? keep.getBoundingClientRect().top : 0;
-            if (dir > 0) f.box.append(row); else f.box.prepend(row);
-            fitRow(row);
-            if (keep && dir < 0) { const d = keep.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) stage.scrollTop += d; }
+            holdPlace(() => {
+                if (dir > 0) f.box.append(row); else f.box.prepend(row);
+                fitRow(row);
+            });
             paintMarks();
             if (!vBusyMoving()) trimFlow();
             return true;
         } catch (e) {} finally { f.busy = false; }
         return false;
     }
+    // أي تغيير بالصفحات (زيادة، شيل، إعادة ضبط) ممكن يخلّي المتصفح يرجّع التمرير لصفحة قديمة: هو بيتذكّر «آخر صفحة وقف عندها»
+    // وبيرجع لها لما يتغيّر ترتيب الصفحات (لقيتها 7 كانون الأول: بعد القلبة بثانية الصفحة الجديدة بتنزاد فيرجع المصحف لحالو للصفحة يلي قبلها،
+    // وبيتحفظ مكانها غلط). فمنثبّت السطر يلي عالشاشة بمكانو بعد كل تغيير
+    function holdPlace(change) {
+        const keep = rowAtLine(), y0 = keep ? keep.getBoundingClientRect().top : 0;
+        change();
+        if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) stage.scrollTop += d; }
+    }
+    // ونخلّي المتصفح ينسى الصفحة القديمة: منطفّي الوقوف عند الصفحات لحظة ونشغّلو (إحنا واقفين بالضبط عالصفحة، فما بتتحرك)
+    function resnap() {
+        const s = stage.dataset.snap;
+        if (s !== '1') return;
+        stage.dataset.snap = ''; void stage.offsetHeight; stage.dataset.snap = s;
+    }
     function trimFlow() {
         const f = flow; if (!f) return;
-        const keep = rowOf(shownSpread[0]), y0 = keep ? keep.getBoundingClientRect().top : 0;
-        while (f.box.children.length > 9) {
-            const rows = rowItems(), i = rows.indexOf(keep);
-            // منشيل من الجهة الأبعد عن الصفحة الحالية
-            (i > rows.length - 1 - i ? rows[0] : rows[rows.length - 1]).remove();
-        }
-        if (keep) { const d = keep.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) stage.scrollTop += d; }
-    }
-    function onFlowScroll() {
-        if (!flow) return;
-        vLastScroll = performance.now();
-        cancelAnimationFrame(flowFrame);
-        flowFrame = requestAnimationFrame(() => {
-            if (!flow) return;
-            const top = stage.scrollTop, h = stage.clientHeight;
-            if (stage.scrollHeight - (top + h) < h * 1.5) growFlow(1);
+        const keepRow = rowOf(shownSpread[0]);
+        holdPlace(() => {
+            while (f.box.children.length > 9) {
+                const rows = rowItems(), i = rows.indexOf(keepRow);
+                // منشيل من الجهة الأبعد عن الصفحة الحالية
+                (i > rows.length - 1 - i ? rows[0] : rows[rows.length - 1]).remove();
+            }
         });
+    }
+    // وقت التمرير ما منبني ولا منضبط أي صفحة (ضبط الصفحة أول مرة بياخد ربع ثانية، وهي عم تتحرك كان يوقّف الحركة بنص الطريق
+    // وتتأخر القلبة). الصفحات الجاية بتنبني لما يوقف التمرير (vSettle)
+    function onFlowScroll() {
+        if (!flow || root.hidden) return;
+        vLastScroll = performance.now(); vLastTop = stage.scrollTop;
         clearTimeout(vIdle); vIdle = setTimeout(vSettle, 160);
     }
+    // السطر يلي مغطّي نص الشاشة (أو الأقرب إذا النص وقع بالفراغ بين صفحتين)
+    function rowAtLine() {
+        const sr = stage.getBoundingClientRect(), mid = sr.top + stage.clientHeight * .45, rows = rowItems();
+        const hit = rows.find(r => { const b = r.getBoundingClientRect(); return b.top <= mid && b.bottom > mid; });
+        if (hit) return hit;
+        return rows.reduce((a, r) => { const b = r.getBoundingClientRect(), d = Math.min(Math.abs(b.top - mid), Math.abs(b.bottom - mid)); return !a || d < a.d ? { r, d } : a; }, null)?.r || null;
+    }
+    // كم سطر محمّل بعد الصفحة الحالية
+    function aheadRows() { const rows = rowItems(), i = rows.indexOf(rowOf(shownSpread[0])); return i < 0 ? 9 : rows.length - 1 - i; }
+    const lastRowPage = () => { const r = flow && flow.box.lastElementChild; return r ? r._pages[r._pages.length - 1] : TOTAL; };
     function vSettle() {
-        if (!flow) return;
+        if (!flow || root.hidden) return;
         if (vBusyMoving()) { clearTimeout(vIdle); vIdle = setTimeout(vSettle, 120); return; }
-        const sr = stage.getBoundingClientRect(), mid = sr.top + stage.clientHeight * .45;
-        const rows = rowItems();
-        // السطر يلي مغطّي نص الشاشة (أو الأقرب إذا النص وقع بالفراغ بين صفحتين)
-        let row = rows.find(r => { const b = r.getBoundingClientRect(); return b.top <= mid && b.bottom > mid; });
-        if (!row) row = rows.reduce((a, r) => { const b = r.getBoundingClientRect(), d = Math.min(Math.abs(b.top - mid), Math.abs(b.bottom - mid)); return !a || d < a.d ? { r, d } : a; }, null)?.r;
+        const row = rowAtLine();
         if (row && row._pages[0] !== shownSpread[0]) flowPageChanged(row);
+        resnap();
         if (stage.scrollTop < stage.clientHeight * .6) growFlow(-1).then(ok => ok && vSettle());
+        else if (aheadRows() < 3 && lastRowPage() < TOTAL) growFlow(1).then(ok => ok && vSettle());
         else trimFlow();
     }
     function flowPageChanged(row) {
@@ -325,7 +364,7 @@ const Reader = (() => {
         st.page = pages[0]; save(); updateResume();
         shownSpread = pages;
         current = { n: pages[0], pages, s: Number(row.firstElementChild.dataset.surah) || QuranData.surahAtPage(pages[0]) };
-        paintPager(pages, current.s);
+        paintPager(pages, current.s, true);
         pageListeners.forEach(fn => { try { fn(pages); } catch (e) {} });
         paintPlaying();
         // نزل للصفحة الجاية = خلّص يلي قبلها (تقدّم الورد)
@@ -386,6 +425,7 @@ const Reader = (() => {
         afterRender(pages);
         await growH(1);
         await growH(-1);
+        hGrowNear();
     }
     async function growH(dir) {
         const f = hflow; if (!f || f.busy) return;
@@ -398,23 +438,29 @@ const Reader = (() => {
             // ما منغيّر بالشريط وهو عم يتحرّك (الإصبع أو الوقفة عالصفحة) — بيخلّيه ينط صفحتين
             await hSettled(f);
             if (hflow !== f || token !== f.my) return;
-            // منحافظ عالصفحة يلي عم يقراها بمكانها (ما بتنط) لما نزيد أو نشيل من الطرفين
-            const keep = hItemOf(st.page), x0 = keep ? keep.getBoundingClientRect().left : 0;
+            // منحافظ عالصفحة يلي عم يقراها (يلي عالشاشة هلق) بمكانها (ما بتنط) لما نزيد أو نشيل من الطرفين
+            const keep = hItemAtLine() || hItemOf(st.page), x0 = keep ? keep.getBoundingClientRect().left : 0;
             if (dir > 0) f.box.append(it); else f.box.prepend(it);
             fitHItem(it);
             while (f.box.children.length > 7) {
                 const items = hItems(), i = items.indexOf(keep);
                 (i > items.length - 1 - i ? items[0] : items[items.length - 1]).remove();
             }
-            if (keep) { const d = keep.getBoundingClientRect().left - x0; if (Math.abs(d) >= 1) f.box.scrollBy({ left: d }); }
+            if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().left - x0; if (Math.abs(d) >= 1) f.box.scrollBy({ left: d }); }
             paintMarks();
             return true;
         } catch (e) {} finally { f.busy = false; }
         return false;
     }
-    // الشريط واقف = ما في إصبع عليه، وما تحرّك من ١٨٠ جزء من الثانية
-    let hLastScroll = 0, hTouching = false, hIdle = 0;
-    const hBusyMoving = () => hTouching || hDrag || performance.now() - hLastScroll < 180;
+    // الشريط واقف = ما في إصبع عليه، ومكانو ثابت، وما تحرّك من ١٨٠ جزء من الثانية
+    let hLastScroll = 0, hIdle = 0, hLastLeft = 0;
+    function hMoving() {
+        const now = performance.now(), left = hflow ? hflow.box.scrollLeft : 0;
+        if (now - hLastScroll < 180) return true;
+        if (Math.abs(left - hLastLeft) > .5) { if (now - hLastScroll < 700) return true; hLastLeft = left; }
+        return false;
+    }
+    const hBusyMoving = () => touchBusy() || hDrag || hMoving();
     async function hSettled(f) {
         while (hflow === f && hBusyMoving()) await new Promise(r => setTimeout(r, 90));
     }
@@ -422,26 +468,40 @@ const Reader = (() => {
         if (!hflow) return;
         const items = hItems(), i = items.indexOf(hItemOf(shownSpread[0]));
         if (i < 0) return;
-        // قرّب من الطرف ← منزيد خانة
-        if (i >= items.length - 2) growH(1).then(ok => ok && hGrowNear());
-        else if (i <= 1) growH(-1).then(ok => ok && hGrowNear());
+        // خانتين جاهزتين من كل طرف (على الجوال البطيء القلبة كانت توصل لحيط والخانة الجاية لسا ما انبنت)
+        if (items.length - 1 - i < 2) growH(1).then(ok => ok && hGrowNear());
+        else if (i < 2) growH(-1).then(ok => ok && hGrowNear());
+    }
+    // المتصفح بيتذكّر «آخر خانة وقف عندها» وبيرجع لها لما تتغيّر الخانات (شوف resnap بـ«رأسي»): منطفّي الوقوف لحظة ونشغّلو
+    function hResnap() {
+        const b = hflow && hflow.box;
+        if (!b || b.classList.contains('is-drag')) return;
+        b.style.scrollSnapType = 'none'; void b.offsetWidth; b.style.scrollSnapType = '';
     }
     // الصفحة الحالية بتتغيّر بس لما يوقف السحب (5 كانون الأول: «شريط الصفحات بالأفقي بيقدّم وبيرجع كتير»
     // — كان يتغيّر أول ما تعدّي نص الصفحة، فإذا رجعت الصفحة لمكانها كان يقدّم ويرجع)
     function onHScroll() {
-        if (!hflow) return;
-        hLastScroll = performance.now();
+        if (!hflow || root.hidden) return;
+        hLastScroll = performance.now(); hLastLeft = hflow.box.scrollLeft;
         clearTimeout(hIdle); hIdle = setTimeout(hSettle, 160);
     }
-    function hSettle() {
-        if (!hflow) return;
-        if (hBusyMoving()) { clearTimeout(hIdle); hIdle = setTimeout(hSettle, 120); return; }
+    // الخانة يلي عالشاشة هلق (منتصف المسرح)
+    function hItemAtLine() {
+        if (!hflow) return null;
         const br = hflow.box.getBoundingClientRect(), cx = br.left + br.width / 2;
-        const it = hItems().find(x => { const r = x.getBoundingClientRect(); return r.left <= cx && r.right > cx; });
+        return hItems().find(x => { const r = x.getBoundingClientRect(); return r.left <= cx && r.right > cx; }) || null;
+    }
+    function hSettle() {
+        if (!hflow || root.hidden) return;
+        if (hBusyMoving()) { clearTimeout(hIdle); hIdle = setTimeout(hSettle, 120); return; }
+        const it = hItemAtLine();
         if (it && it._pages[0] !== shownSpread[0]) hPageChanged(it);
+        hResnap();
         hGrowNear();
     }
-    stage.addEventListener('touchstart', () => { hTouching = true; }, { passive: true });
+    // اللمس: بنسجّل نزول الإصبع ورفعو (ومعو احتياط إذا ضاع touchend، شوف touchBusy)
+    stage.addEventListener('touchstart', () => { hTouching = true; touchAt = performance.now(); }, { passive: true });
+    stage.addEventListener('touchmove', () => { touchAt = performance.now(); }, { passive: true });
     stage.addEventListener('touchend', e => { if (!e.touches.length) hTouching = false; }, { passive: true });
     stage.addEventListener('touchcancel', () => { hTouching = false; }, { passive: true });
     function hPageChanged(it) {
@@ -449,7 +509,7 @@ const Reader = (() => {
         st.page = pages[0]; save(); updateResume();
         shownSpread = pages;
         current = { n: pages[0], pages, s: Number(it.firstElementChild.dataset.surah) || QuranData.surahAtPage(pages[0]) };
-        paintPager(pages, current.s);
+        paintPager(pages, current.s, true);
         pageListeners.forEach(fn => { try { fn(pages); } catch (e) {} });
         paintPlaying();
         // انتقل للصفحة الجاية = خلّص يلي قبلها (تقدّم الورد)
@@ -518,10 +578,14 @@ const Reader = (() => {
             if (r.top < sr.top + 60 || r.bottom > sr.bottom - 160) all[0].scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
         }
     }
+    // الصفحة بتلحق التلاوة بس إذا القارئ لسا عالصفحة يلي كانت فيها الآية قبل (7 كانون الأول: كان يقلّب بإيدو والتلاوة ترجّعو لصفحتها)
+    let followPage = 0;
     function playing(key, page) {
         playingKey = key;
-        if (root.hidden) return;
-        if (page && !shownSpread.includes(page)) goTo(page, false);
+        if (root.hidden) { followPage = page || 0; return; }
+        const follow = !followPage || shownSpread.includes(followPage) || liveSpread().includes(followPage);
+        followPage = page || 0;
+        if (page && !shownSpread.includes(page) && follow) goTo(page, false);
         else paintPlaying();
     }
     function afterRender(pages) {
@@ -582,7 +646,8 @@ const Reader = (() => {
             const row = rowOf(n);
             if (row) {
                 turnDir = 0; pendingFlash = null;
-                const rows = rowItems(), near = Math.abs(rows.indexOf(row) - rows.indexOf(rowOf(st.page))) <= 1;
+                // «قريبة» = بعيدة عن الصفحة يلي عالشاشة هلق (مو آخر صفحة انحفظت) بسطر واحد بس، فالقلبات المتتالية السريعة بتضل ناعمة
+                const rows = rowItems(), at = rowAtLine(), near = !!at && Math.abs(rows.indexOf(row) - rows.indexOf(at)) <= 1;
                 stage.scrollTo({ top: rowTop(row), behavior: reduceMotion.matches || !near ? 'auto' : 'smooth' });
                 if (flashKey) setTimeout(() => flash(flashKey), 350);
                 return;
@@ -593,8 +658,8 @@ const Reader = (() => {
             const it = hItemOf(n);
             if (it) {
                 turnDir = 0; pendingFlash = null;
-                const items = hItems();
-                hAlign(it, Math.abs(items.indexOf(it) - items.indexOf(hItemOf(st.page))) <= 1);
+                const items = hItems(), at = hItemAtLine();
+                hAlign(it, !!at && Math.abs(items.indexOf(it) - items.indexOf(at)) <= 1);
                 if (flashKey) setTimeout(() => flash(flashKey), 350);
                 return;
             }
@@ -619,22 +684,24 @@ const Reader = (() => {
     // الصفحات: كل صفحات المصحف شرائح صغيرة، بتسحبها وبتوقف عالصفحة يلي بالنص · شريط التمرير · الفواصل: آياتك المعلَّمة
     const pager = $('rd-pager'), pagerBody = $('rd-pager-body');
     const SURAH_STARTS = new Set(QuranData.SURAH_START_PAGES);
-    let strip = null, stripTimer = 0, stripFrame = 0, stripQuiet = 0;
+    let strip = null, rangeBusy = false;
     const PAGER_NAMES = { pages: 'الصفحات', slide: 'شريط التمرير', marks: 'الفواصل' };
     const whereText = (n, s) => `${surahName(s || QuranData.surahAtPage(n))} · الجزء ${ar(QuranData.juzOfPage(n))}`;
     function paintLabel(pages, s) {
         $('rd-page-no').textContent = 'صفحة ' + pages.map(ar).join('–');
         $('rd-where').textContent = whereText(pages[0], s);
     }
-    function paintPager(pages, s) {
+    // glide: الشريط بينزلق للصفحة الجديدة (بدل ما ينط) لما نكون عم نقلّب
+    function paintPager(pages, s, glide = false) {
         paintLabel(pages, s);
         if (strip) {
             strip.querySelectorAll('.pg-tile.on').forEach(t => t.classList.remove('on'));
             pages.forEach(p => strip.children[p - 1]?.classList.add('on'));
-            centerTile(pages[0]);
+            // أثناء ما المستخدم ماسك الشريط ومحرّكو بإيدو منتركو بحالو
+            if (!(sg && sg.mode === 'scrub')) { strip.querySelector('.pg-tile.is-c')?.classList.remove('is-c'); centerTile(pages[0], glide && !root.classList.contains('chrome-hidden')); }
         }
         const range = pagerBody.querySelector('.pg-range');
-        if (range) range.value = pages[0];
+        if (range && !rangeBusy) range.value = pages[0];
     }
     // الشريحة يلي بالنص: بنحسبها من مكان أول شريحتين (كلهن بنفس العرض)، أخف من elementFromPoint
     // الإصدار 38 (متل «آية»): بالتقليب «لتحت» الشريط بيصير عمود عاليمين، الصفحة 1 فوق
@@ -657,30 +724,68 @@ const Reader = (() => {
         const v = vertical();
         const delta = v ? (tr.top + tr.height / 2) - (r.top + r.height / 2) : (tr.left + tr.width / 2) - (r.left + r.width / 2);
         if (Math.abs(delta) < 1) return;
-        const glide = smooth && Math.abs(delta) < 1600 && !reduceMotion.matches;
-        // تمرير منّا (مو من المستخدم): ما بيطلّع الأدوات وما بينقل صفحة
-        stripQuiet = performance.now() + (glide ? 700 : 120);
+        const glide = smooth && Math.abs(delta) < 400 && !reduceMotion.matches;
+        // الشريط ما بيتمرّر بالإصبع لحالو (شوف stripGesture)، فتحريكو من هون ما بيعمل شي غير إنو يتبع الصفحة
         strip.scrollBy(v ? { top: delta, behavior: glide ? 'smooth' : 'auto' } : { left: delta, behavior: glide ? 'smooth' : 'auto' });
     }
-    function onStripScroll() {
-        if (performance.now() < stripQuiet) return;
-        Immersive.show(root);
-        cancelAnimationFrame(stripFrame);
-        // أثناء السحب: الرقم فوق بيتبع الشريحة يلي بالنص
-        stripFrame = requestAnimationFrame(() => {
+    // السحب عالشريط، بثلاث حركات واضحة (7 كانون الأول: السحبة يلي بتبلّش عالشريط كانت تمرّره هو وتنقل المصحف 5 صفحات لحالو):
+    //   ضغطة عالشريحة = انتقال لصفحتها · سحبة سريعة = قلب صفحة (متل السحب عالمصحف بالضبط، فما بيخطف الشريط سحبتك)
+    //   ضغط مطوّل (لحظة) ثم سحب = «تمرير الصفحات»: الشريط بيمشي مع إصبعك والرقم بيتبعو، وبترفع إصبعك بتروح لصفحتو
+    const HOLD_MS = 230;
+    let sg = null; // الحركة الجارية عالشريط: { id, x, y, mode: 'wait' | 'swipe' | 'scrub', s0, v, timer }
+    function stripGesture(node) {
+        node.addEventListener('pointerdown', e => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            Immersive.show(root);
+            if (sg) clearTimeout(sg.timer);
+            const v = vertical();
+            sg = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: 'wait', v, s0: v ? node.scrollTop : node.scrollLeft };
+            sg.timer = setTimeout(() => { if (sg && sg.mode === 'wait') { sg.mode = 'scrub'; node.classList.add('is-scrub'); Haptic.buzz('tap'); } }, HOLD_MS);
+            try { node.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        node.addEventListener('pointermove', e => {
+            if (!sg || e.pointerId !== sg.id) return;
+            const dx = e.clientX - sg.x, dy = e.clientY - sg.y;
+            if (sg.mode === 'wait' && Math.hypot(dx, dy) > 12) { clearTimeout(sg.timer); sg.mode = 'swipe'; }
+            if (sg.mode !== 'scrub') return;
+            Immersive.show(root);
+            const target = sg.s0 - (sg.v ? dy : dx);
+            if (sg.v) node.scrollTop = target; else node.scrollLeft = target;
             const p = centeredPage(); if (!p) return;
-            strip.querySelector('.pg-tile.is-c')?.classList.remove('is-c');
-            strip.children[p - 1].classList.add('is-c');
+            node.querySelector('.pg-tile.is-c')?.classList.remove('is-c');
+            node.children[p - 1].classList.add('is-c');
             paintLabel([p]);
         });
-        // وقف السحب: منروح عالصفحة (إلا إذا هي نفسها المعروضة)
-        clearTimeout(stripTimer);
-        stripTimer = setTimeout(() => {
-            const p = centeredPage();
-            strip.querySelector('.pg-tile.is-c')?.classList.remove('is-c');
-            if (p && !shownSpread.includes(p)) goTo(p, false);
-            else paintLabel(shownSpread, current && current.s);
-        }, 260);
+        const end = e => {
+            if (!sg || e.pointerId !== sg.id) return;
+            const g = sg; sg = null; clearTimeout(g.timer);
+            node.classList.remove('is-scrub');
+            try { node.releasePointerCapture(g.id); } catch (err) {}
+            const dx = e.clientX - g.x, dy = e.clientY - g.y;
+            if (e.type === 'pointercancel') { node.querySelector('.pg-tile.is-c')?.classList.remove('is-c'); paintPager(shownSpread, current && current.s); return; }
+            if (g.mode === 'scrub') {
+                const p = centeredPage();
+                node.querySelector('.pg-tile.is-c')?.classList.remove('is-c');
+                if (p && !shownSpread.includes(p)) goTo(p, false); else paintPager(shownSpread, current && current.s);
+            } else if (g.mode === 'swipe') {
+                // نفس اتجاه السحب عالمصحف: «لتحت» الإصبع لفوق = التالية، و«يمين ويسار» الإصبع لليمين = التالية
+                const d = g.v ? dy : dx;
+                if (Math.abs(d) >= 30) { const dir = g.v ? (d < 0 ? 1 : -1) : (d > 0 ? 1 : -1); (dir > 0 ? nextPage : prevPage)(); }
+            } else {
+                const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.pg-tile');
+                const p = t ? [...node.children].indexOf(t) + 1 : 0;
+                if (p && !shownSpread.includes(p)) goTo(p, false);
+            }
+        };
+        node.addEventListener('pointerup', end);
+        node.addEventListener('pointercancel', end);
+        // عجلة الماوس عالشريط: صفحة صفحة (متل عجلة المصحف)
+        node.addEventListener('wheel', e => {
+            e.preventDefault();
+            if (Date.now() < wheelLock) return;
+            wheelLock = Date.now() + 260;
+            (e.deltaY > 0 ? nextPage : prevPage)();
+        }, { passive: false });
     }
     function marksNode() {
         const list = AyahStore.list();
@@ -708,22 +813,20 @@ const Reader = (() => {
             // كل صفحة: ورقة صغيرة ورقمها تحتها (متل «آية»)
             for (let p = 1; p <= TOTAL; p++) { const t = el('span', 'pg-tile' + (SURAH_STARTS.has(p) ? ' is-surah' : '')); t.append(el('i'), el('b', '', ar(p))); frag.append(t); }
             strip.append(frag);
-            strip.addEventListener('scroll', onStripScroll, { passive: true });
-            strip.addEventListener('click', e => {
-                const t = e.target.closest('.pg-tile'); if (!t) return;
-                const p = [...strip.children].indexOf(t) + 1;
-                clearTimeout(stripTimer);
-                if (!shownSpread.includes(p)) goTo(p, false);
-            });
+            stripGesture(strip);
         } else if (st.pager === 'slide') {
             node = el('div', 'pg-slide');
             const range = el('input', 'pg-range');
             Object.assign(range, { type: 'range', min: 1, max: TOTAL, step: 1, value: st.page });
             range.dir = 'rtl'; range.setAttribute('aria-label', 'رقم الصفحة');
+            // وهو ماسك الإبهام ما منحرّكو من تحت إيدو (التمرير ممكن يغيّر الصفحة وقتها)
+            range.addEventListener('pointerdown', () => { rangeBusy = true; });
+            ['pointerup', 'pointercancel'].forEach(t => range.addEventListener(t, () => { rangeBusy = false; }));
             range.addEventListener('input', () => { Immersive.show(root); paintLabel([Number(range.value)]); });
-            range.addEventListener('change', () => goTo(Number(range.value), false));
+            range.addEventListener('change', () => { rangeBusy = false; goTo(Number(range.value), false); });
             node.append(range);
         } else node = marksNode();
+        sg = null; rangeBusy = false;
         pagerBody.replaceChildren(node);
         paintPager(shownSpread, current && current.s);
     }
@@ -741,23 +844,24 @@ const Reader = (() => {
             b.addEventListener('click', () => { setPager(k); QSheet.close(); });
             grid.append(b);
         });
-        v.append(grid, el('p', 'pg-menu-hint', 'لتغيّر النمط بسرعة: اضغط مطوّلًا على الشريط. وموجود كمان بـ«تنسيق المصحف».'));
+        v.append(grid, el('p', 'pg-menu-hint', 'لتغيّر النمط بسرعة: اضغط مطوّلًا على رقم الصفحة. وموجود كمان بـ«تنسيق المصحف».'), el('p', 'pg-menu-hint', 'بنمط «الصفحات»: ضغطة عالشريحة بتروح لصفحتها، وللتنقّل السريع اضغط عالشريط لحظة وبعدين اسحب.'));
         QSheet.open('نمط شريط الصفحات', v);
     }
-    let pgPress = 0, pgStart = null;
+    // الضغط المطوّل لتغيير نمط الشريط: عالرقم («صفحة ١٠٠ ⌄») وعالفراغ، مو عالشريط نفسو (الضغط المطوّل عليه صار «تمرير الصفحات»)
+    let pgPress = 0, pgStart = null, pgLong = false;
     const pgCancel = () => { clearTimeout(pgPress); pgStart = null; };
     pager.addEventListener('pointerdown', e => {
         Immersive.show(root);
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (e.target.closest('#rd-goto, .pg-range')) return;
-        pgStart = { x: e.clientX, y: e.clientY };
+        if (e.target.closest('.pg-range, .pg-strip')) return;
+        pgStart = { x: e.clientX, y: e.clientY }; pgLong = false;
         clearTimeout(pgPress);
-        pgPress = setTimeout(() => { pgStart = null; try { navigator.vibrate?.(12); } catch (err) {} pagerMenu(); }, 550);
+        pgPress = setTimeout(() => { pgStart = null; pgLong = true; try { navigator.vibrate?.(12); } catch (err) {} pagerMenu(); }, 550);
     });
     pager.addEventListener('pointermove', e => { if (pgStart && Math.hypot(e.clientX - pgStart.x, e.clientY - pgStart.y) > 8) pgCancel(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => pager.addEventListener(t, pgCancel));
     pager.addEventListener('scroll', pgCancel, true);
-    pager.addEventListener('contextmenu', e => { if (e.target.closest('#rd-goto')) return; e.preventDefault(); pgCancel(); pagerMenu(); });
+    pager.addEventListener('contextmenu', e => { e.preventDefault(); if (e.target.closest('.pg-strip')) return; pgCancel(); pagerMenu(); });
 
     // ملء الشاشة دون شريط التنقل؛ الأدوات تختفي بعد لحظات وتظهر بضغطة على الصفحة
     async function enter() {
@@ -770,8 +874,20 @@ const Reader = (() => {
         clearInterval(clockTimer); clockTimer = setInterval(() => Mushaf.tickClocks(stage), 30 * 1000);
         try { if (window.matchMedia('(min-width: 701px)').matches && document.documentElement.requestFullscreen) { await document.documentElement.requestFullscreen(); usedFs = true; } } catch (e) { usedFs = false; }
     }
+    // الصفحة يلي عالشاشة هلق هي يلي بتنحفظ — حتى لو سكّرت أو طلعت من التطبيق وهي لسا عم تقلب (قبل كان المؤقّت يشتغل بعد التسكير
+    // على مسرح مخفي فيختار أول صفحة محمّلة ويحفظها، فالمصحف يرجع لصفحة غلط: شكوى «الذاكرة ما بترجعني محل سكّرت»)
+    function syncPage() {
+        if (root.hidden) return;
+        if (flow) { const r = rowAtLine(); if (r && r._pages[0] !== shownSpread[0]) flowPageChanged(r); }
+        else if (hflow) { const it = hItemAtLine(); if (it && it._pages[0] !== shownSpread[0]) hPageChanged(it); }
+        save();
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) syncPage(); });
+    addEventListener('pagehide', syncPage);
     function close(fromPop = false) {
         if (root.hidden) return;
+        syncPage();
+        clearTimeout(vIdle); clearTimeout(hIdle); clearTimeout(fitTimer);
         QSheet.close();
         root.hidden = true; document.body.classList.remove('reader-open');
         clearInterval(clockTimer);
@@ -873,7 +989,7 @@ const Reader = (() => {
     // ---------- الأزرار ولوحة «تنسيق المصحف» ----------
     $('reader-enter')?.addEventListener('click', enter);
     $('reader-close')?.addEventListener('click', () => close());
-    $('rd-goto')?.addEventListener('click', openGoto);
+    $('rd-goto')?.addEventListener('click', () => { if (pgLong) { pgLong = false; return; } openGoto(); }); // بعد الضغط المطوّل (قائمة النمط) ما منفتح «الانتقال»
     $('rd-listen-btn')?.addEventListener('click', () => { if (typeof Recite !== 'undefined') Recite.toggle(); });
     $('rd-layout-btn')?.addEventListener('click', () => { applyTheme(); QSheet.open('تنسيق المصحف', $('rd-layout')); });
     $('rd-marks-btn')?.addEventListener('click', () => QSheet.open('العلامات والملاحظات', QuranMarks.view((p, k) => goTo(p, false, k))));
@@ -909,11 +1025,12 @@ const Reader = (() => {
     let pinch0 = 0, size0 = 0;
     const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     stage.addEventListener('touchstart', e => { if (e.touches.length === 2 && st.mode === 'text') { cancelPress(); pinch0 = dist(e.touches); size0 = st.size; } }, { passive: true });
+    // passive (ما بنمنع شي): المستمع القديم يلي بيمنع كان يخلّي الجوال البطيء يستنّى الجافاسكربت قبل ما يبلّش التمرير،
+    // فالسحبات القصيرة كانت تضيع (تكبير الصفحة بإصبعين ممنوع أصلًا من gesturestart ومن touch-action)
     stage.addEventListener('touchmove', e => {
         if (e.touches.length !== 2 || !pinch0) return;
-        e.preventDefault();
         setSize(size0 * dist(e.touches) / pinch0);
-    }, { passive: false });
+    }, { passive: true });
     stage.addEventListener('touchend', e => { if (e.touches.length < 2 && pinch0) { pinch0 = 0; moved = true; } }, { passive: true });
     // مظهر التطبيق تغيّر ← نحدّث القراءة إن كانت على «تلقائي»
     new MutationObserver(() => { if (st.theme === 'auto') applyTheme(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -926,16 +1043,59 @@ const Reader = (() => {
     });
     // السحب للتقليب (متل المصحف: لليمين = الصفحة التالية)
     let tx = 0, ty = 0, moved = false, multi = false;
+    // قلب بنيّة السحبة: الـ scroll-snap لحالو بيرجّعك لنفس الصفحة إذا سحبت أقل من نصها بلا سرعة (الصفحة بطول الشاشة تقريبًا)،
+    // فالسحبة الواضحة البطيئة كانت «ماعم ترضى تقلب». هون: سحبة واضحة باتجاه القلب = صفحة وحدة بالضبط، من الصفحة يلي كانت عالشاشة وقت اللمس
+    // (فالقلبات السريعة المتتالية بتحسب صح). السحبة السريعة بنخلّيها للمتصفح لأنو بيكمّلها لحالو.
+    const SWIPE_MIN = 44, FLICK = .6; // أقل مسافة بالبكسل، وسرعة (بكسل/مللي) من فوقها المتصفح بيقلب لحالو
+    let sw = null;
+    const liveSpread = () => { const r = flow ? rowAtLine() : hflow ? hItemAtLine() : null; return r ? r._pages : shownSpread; };
+    // الأوقات من e.timeStamp (وقت اللمس الحقيقي) مو من وقت تنفيذنا، لأنو الجوال البطيء بيأخّر تنفيذ المستمع فبتطلع السحبة سريعة غلط
+    function swipeFlip(e) {
+        const s = sw; sw = null;
+        if (!s || root.hidden || !(flow || hflow) || (flow && stage.dataset.snap !== '1')) return;
+        const t = e.changedTouches[0], vert = !!flow, now = e.timeStamp;
+        const d = vert ? t.clientY - s.y : t.clientX - s.x, off = vert ? t.clientX - s.x : t.clientY - s.y;
+        if (Math.abs(d) < SWIPE_MIN || Math.abs(off) > Math.abs(d) * .8) return;
+        const old = s.samples.find(p => now - p[0] <= 120) || s.samples[0], dt = Math.max(1, now - old[0]);
+        const v = (vert ? t.clientY - old[2] : t.clientX - old[1]) / dt;
+        if (Math.abs(v) < FLICK && Math.abs(v) > .05 && Math.sign(v) !== Math.sign(d)) return; // رجّع إصبعو بالاتجاه المعاكس آخر شي
+        const dir = vert ? (d < 0 ? 1 : -1) : (d > 0 ? 1 : -1);
+        const from = s.pages, target = dir > 0 ? from[from.length - 1] + 1 : from[0] - 1;
+        if (!(target >= 1 && target <= TOTAL)) return;
+        if (Math.abs(v) < FLICK) { goTo(target, dir > 0); return; }
+        // سحبة سريعة: المتصفح بيكمّلها لحالو (أنعم). بس الجوال البطيء أحيانًا بيرجّعك لنفس الصفحة، فبعد لحظة منتأكد إنو
+        // عم يقرّب من الصفحة الجاية، وإذا لأ منكمّل إحنا
+        const here = () => (flow ? stage.scrollTop : hflow ? hflow.box.scrollLeft : 0);
+        const goal = () => {
+            if (flow) { const r = rowOf(target); return r ? rowTop(r) : null; }
+            const it = hItemOf(target); return it ? hflow.box.scrollLeft + it.getBoundingClientRect().left - hflow.box.getBoundingClientRect().left : null;
+        };
+        const p0 = here(), g0 = goal();
+        if (g0 == null) return;
+        setTimeout(() => {
+            if (root.hidden || touchBusy() || !(flow || hflow)) return;
+            const g = goal(); if (g == null || liveSpread().includes(target)) return;
+            const left = Math.abs(g - here());
+            if (left < 2 || left < Math.abs(g0 - p0) - 12) return; // وصلت أو عم تقرّب
+            goTo(target, dir > 0);
+        }, 120);
+    }
     stage.addEventListener('touchstart', e => {
-        if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; moved = false; multi = false; }
-        else multi = true; // إصبعان = تكبير، لا تقليب
+        if (e.touches.length === 1) {
+            tx = e.touches[0].clientX; ty = e.touches[0].clientY; moved = false; multi = false;
+            sw = { x: tx, y: ty, pages: liveSpread(), samples: [[e.timeStamp, tx, ty]] };
+        } else { multi = true; sw = null; } // إصبعان = تكبير، لا تقليب
+    }, { passive: true });
+    stage.addEventListener('touchmove', e => {
+        if (sw && e.touches.length === 1) { sw.samples.push([e.timeStamp, e.touches[0].clientX, e.touches[0].clientY]); if (sw.samples.length > 8) sw.samples.shift(); }
     }, { passive: true });
     stage.addEventListener('touchend', e => {
-        if (multi) { moved = true; if (!e.touches.length) multi = false; return; }
+        if (multi) { moved = true; if (!e.touches.length) multi = false; sw = null; return; }
         const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
         if (Math.abs(dx) > 10 || Math.abs(dy) > 10) moved = true; // تمرير أو سحب، لا ضغطة
-        // «يمين ويسار» الجديد: الشريط نفسو بيمشي مع الإصبع، فما في قلبة زيادة
-        if (!hflow && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx > 0 ? nextPage : prevPage)();
+        if (flow || hflow) swipeFlip(e);
+        // بدون «رأسي» ولا «يمين ويسار» (وقت هيكل التحميل): السحب الأفقي بيقلّب
+        else if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx > 0 ? nextPage : prevPage)();
     }, { passive: true });
     // ضغطة قصيرة = إظهار/إخفاء الأدوات، أما بعد الضغط المطوّل فلا
     Immersive.bindTap(root, stage, () => { if (suppressTap) { suppressTap = false; return true; } return moved; });

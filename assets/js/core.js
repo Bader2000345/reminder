@@ -119,29 +119,43 @@ addEventListener('resize', () => updateNavPill(true));
 // - الآيفون ما فيه navigator.vibrate: منكبس «مفتاح» مخفي (input switch) وسفاري بيعطي نقرة خفيفة (iOS 18 وطالع).
 const Haptic = (() => {
     const KEY = 'mudhakkir-vibrate';
-    const PAT = { tap: 35, done: [60, 50, 120], end: [80, 60, 80, 60, 220] };
+    // الإصدار 40 (شكوى: «اشتغلت بس مو عند الكل»): 35 كانت ضعيفة عالجوالات يلي محرّكها صغير، فصارت 45. وكل نبضة بتقول إذا فعلًا انبعتت
+    const PAT = { tap: 45, done: [80, 50, 150], end: [100, 60, 100, 60, 260] };
     let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
-    let iosLabel = null;
     const canVibrate = () => typeof navigator.vibrate === 'function';
+    // الآيفون بس (الآيباد ما فيه محرّك هزّة). مفتاح <input switch> دخل سفاري بـ iOS 17.4؛ أقدم منها ما في طريقة أبدًا
+    const iosVer = () => { const m = /OS (\d+)[_.](\d+)/.exec(navigator.userAgent); return m ? [Number(m[1]), Number(m[2])] : null; };
+    const isIphone = () => /iPhone/.test(navigator.userAgent);
+    const iosOk = () => { const v = iosVer(); return !v || v[0] > 17 || (v[0] === 17 && v[1] >= 4); };
+    // الطريقة المعروفة: مفتاح جديد كل مرة (display:none بالـ head) وبنكبس عليه من جوّا حدث لمس. الإصدار 40: كنت أعيد استعمال نفس المفتاح بحجم 1px شفاف
     function iosTick() {
-        if (!iosLabel) {
-            iosLabel = document.createElement('label');
-            iosLabel.setAttribute('aria-hidden', 'true');
-            iosLabel.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:0';
-            const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
-            iosLabel.append(sw); document.body.append(iosLabel);
-        }
-        try { iosLabel.click(); } catch (e) {}
+        const label = document.createElement('label');
+        label.setAttribute('aria-hidden', 'true'); label.style.display = 'none';
+        const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('switch', '');
+        label.append(sw); document.head.append(label);
+        try { label.click(); } catch (e) {}
+        label.remove();
     }
+    // بيرجّع true إذا الجهاز قبل النبضة (أندرويد: ناتج vibrate(). آيفون 17.4+: ما في طريقة نعرف فعلًا، فمنفترض إنها اشتغلت)
     function buzz(kind = 'tap') {
-        if (!on) return;
+        if (!on) return false;
         try {
-            if (canVibrate()) navigator.vibrate(PAT[kind] || PAT.tap);
-            else { iosTick(); if (kind !== 'tap') setTimeout(iosTick, 140); }
-        } catch (e) {}
+            if (canVibrate()) return navigator.vibrate(PAT[kind] || PAT.tap) !== false;
+            if (!isIphone() || !iosOk()) return false;
+            iosTick(); if (kind !== 'tap') setTimeout(iosTick, 140);
+            return true;
+        } catch (e) { return false; }
     }
     function set(v) { on = !!v; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {} }
-    return { buzz, set, get on() { return on; } };
+    // الكبسة الصريحة على «الاهتزاز» (تجربة): إذا ما اهتزّ بنقول للمستخدم ليش بدل ما يضل ساكت
+    function test() {
+        if (!on) return;
+        if (buzz('tap')) return;
+        if (typeof Toast === 'undefined') return;
+        Toast.show(canVibrate() ? 'المتصفح منع الاهتزاز هلّق. جرّب كبسة ثانية'
+            : isIphone() ? 'الاهتزاز بالآيفون بيحتاج iOS 17.4 أو أحدث' : 'جهازك أو متصفحك ما بيدعم الاهتزاز من التطبيقات');
+    }
+    return { buzz, set, test, get on() { return on; } };
 })();
 
 // الإصدار 39: سفاري الآيفون بيتجاهل user-scalable=no ← منمنع حركة التكبير بإصبعين نفسها

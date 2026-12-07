@@ -50,16 +50,20 @@ const Cards = (() => {
     function render(canvas, W, H, kind, sign) {
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
-        // الريلز: الشارة دايمًا (بالمعاينة كمان، حتى يشوف كيف رح تطلع)، والخلفية بلا كتابة بلا شارة
+        // الريلز: الشارة دايمًا (بالمعاينة كمان، حتى يشوف كيف رح تطلع)، وبلا كتابة كمان (حقوق)
         const badge = kind === 'reels' ? BADGE : null;
         // صورة المستخدم (ك1): التطبيق بيختار مكان الكتابة ولونها حسب الصورة نفسها
+        // الحقوق جوّا كل صورة (7 كانون الأول): مع الكتابة CardArt.text بتحطها، وبلا كتابة (خلفية لحالها أو صورة) CardArt.stamp
         if (photo) {
             const g = CardArt.photo(ctx, W, H, photo.img, photo);
-            if (!bare && item) { const st = CardArt.photoStyle(canvas, kind); CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : st.layout, style: st, sign: sign && !badge, badge }); }
+            const st = CardArt.photoStyle(canvas, kind);
+            if (!bare && item) CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : st.layout, style: st, sign: sign && !badge, badge });
+            else CardArt.stamp(ctx, W, H, st, kind, badge);
             return g;
         }
         const st = CardArt.draw(ctx, W, H, style, seed, mode);
-        if (!bare && item) { CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : 'auto', style: st, sign: sign && !badge, badge }); }
+        if (!bare && item) CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : 'auto', style: st, sign: sign && !badge, badge });
+        else CardArt.stamp(ctx, W, H, st, kind, badge);
         return null;
     }
 

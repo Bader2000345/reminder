@@ -183,6 +183,12 @@ body:is(.dark-mode, :not(.dark-mode)) { --frame-ring:inset 0 0 0 6px var(--nl-ca
 #screen-open { grid-area:b1; } #theme-quick { grid-area:b2; }
 .home-intro .theme-quick { position:static !important; inset:auto !important; margin:0 !important; width:44px !important; height:44px !important; border-radius:14px !important; background:var(--nl-card) !important; color:var(--nl-ac) !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 
+/* 7 كانون الأول (شكوى: «حطها بالزاوية»): زر فاتح/داكن بزاوية الشاشة، قصاد ☰ (نفس القياس والنفس البعد عن الحافة)
+   مو وسط الصفحة جنب التاريخ. الإنجليزي بينعكس متل ☰ */
+.home-intro .theme-quick { position:fixed !important; z-index:72; top:calc(12px + env(safe-area-inset-top, 0px)) !important; left:14px !important; right:auto !important; width:46px !important; height:46px !important; border-radius:15px !important; box-shadow:var(--nl-float) !important; }
+.home-intro .theme-quick:hover { transform:none; background:var(--nl-card-2) !important; }
+html[dir="ltr"] .home-intro .theme-quick { left:auto !important; right:14px !important; }
+
 /* البطاقات الكبيرة بالرئيسية: «حاشية» = خط ذهبي رفيع جوّا البطاقة */
 #page-home :is(.dhikr-card, .hijri-card, .friday-card, .install-card) { background:var(--nl-card) !important; color:var(--nl-ink) !important; box-shadow:var(--frame-ring) !important; border:0 !important; border-radius:22px !important; }
 #page-home :is(.hijri-card, .friday-card, .install-card) :is(h2, b, strong) { color:var(--nl-ink) !important; }
@@ -236,19 +242,29 @@ body:is(.dark-mode, :not(.dark-mode)) { --frame-ring:inset 0 0 0 6px var(--nl-ca
 .adhkar-resume .ar-track i { display:block; height:100%; width:0; background:var(--nl-ac2); border-radius:inherit; }
 .adhkar-resume:hover { background:color-mix(in srgb, var(--nl-ink) 4%, var(--nl-card)); }
 
-/* حسب وقتك: شريط بينسحب، كل وقت مربع هادي، ويلي وقتو هلّق عليه «هلّق» */
-#page-adhkar .shelf { display:flex !important; gap:10px !important; overflow-x:auto; scroll-snap-type:x proximity; padding:2px 0 6px !important; margin:0 !important; scrollbar-width:none; }
+/* حسب وقتك: شريط بينسحب (7 كانون الأول: رجّعتو متل ما كان)، وكل البطاقات بنفس القياس بالضبط؛
+   الأيقونة فوق والكلام تحت بلا فراغ وسط، ويلي وقتو هلّق عليه «هلّق». الشريط بيوصل لحافة الشاشة (مو لحافة الصفحة)
+   فالبطاقة ما بتنقصّ بنص الحيط، وبداية الشريط بتتساوى مع حواف الصفحة */
+#page-adhkar .shelf { display:flex !important; gap:10px !important; overflow-x:auto; scroll-snap-type:x proximity; padding:2px 16px 6px !important; margin:0 -16px !important; scroll-padding-inline:16px; scrollbar-width:none; }
 #page-adhkar .shelf::-webkit-scrollbar { display:none; }
-#page-adhkar .shelf-card { flex:0 0 clamp(138px, 40%, 190px) !important; width:auto !important; min-height:0 !important; height:auto !important; scroll-snap-align:start; position:relative;
-  display:grid !important; align-content:start; justify-items:start; gap:4px !important; padding:14px !important; border-radius:18px !important;
+/* 7 كانون الأول (صورة من لابتوب المستخدم): المحتوى كان ملزوق عاليسار وفي فراغ عاليمين، لأنو عالبطاقة قاعدة قديمة justify-content:flex-end
+   (من أيام ما كانت flex عمودي). هلّق العمود واحد بعرض البطاقة والمحتوى بالزاوية (الأيقونة فوق عالبداية والكلام تحتها دغري)،
+   وطول البطاقة على قد محتواها (بلا صف فاضي بالنص) */
+#page-adhkar .shelf-card { flex:0 0 172px !important; width:172px !important; height:auto !important; min-height:0 !important; box-sizing:border-box; grid-column:auto; scroll-snap-align:start; position:relative; overflow:hidden;
+  display:grid !important; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto auto; justify-content:stretch !important; justify-items:start; align-content:start !important; gap:0 !important; padding:16px 16px 17px !important; border-radius:20px !important;
   background:var(--nl-card) !important; background-image:none !important; color:var(--nl-ink) !important; }
 #page-adhkar .shelf-card { filter:none !important; box-shadow:none !important; }
 #page-adhkar .shelf-card::before { display:none !important; }
-#page-adhkar .shelf-card > span { width:40px !important; height:40px !important; border-radius:13px !important; display:grid !important; place-items:center; background:color-mix(in srgb, var(--nl-ac) 12%, transparent) !important; color:var(--nl-ac) !important; margin:0 0 6px !important; box-shadow:none !important; border:0 !important; }
-#page-adhkar .shelf-card > span svg { width:21px; height:21px; }
-#page-adhkar .shelf-card .sc-when { color:var(--nl-mut) !important; font-size:12px !important; opacity:1 !important; }
-#page-adhkar .shelf-card strong { color:var(--nl-ink) !important; font:600 15.5px/1.45 var(--title-font) !important; }
-#page-adhkar .shelf-card .cat-count { color:var(--nl-mut) !important; font-size:12px !important; font-style:normal; opacity:1 !important; background:none !important; padding:0 !important; position:static !important; }
+#page-adhkar .shelf-card > span { grid-row:1; width:50px !important; height:50px !important; border-radius:16px !important; display:grid !important; place-items:center; background:color-mix(in srgb, var(--nl-ac) 12%, transparent) !important; color:var(--nl-ac) !important; margin:0 0 14px !important; box-shadow:none !important; border:0 !important; }
+#page-adhkar .shelf-card > span svg { width:26px; height:26px; }
+#page-adhkar .shelf-card .sc-when { grid-row:2; color:var(--nl-mut) !important; font-size:14px !important; line-height:1.45; opacity:1 !important; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#page-adhkar .shelf-card strong { grid-row:3; color:var(--nl-ink) !important; font:600 18px/1.5 var(--title-font) !important; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#page-adhkar .shelf-card .cat-count { display:none !important; }
+/* الشاشات العريضة: الأربعة بصف، كلهم بعرض واحد على قد أعرض كلام فيهم (مو مفرودين عالصفحة كلها فيصير فراغ جواتن) */
+@media (min-width:760px) {
+  #page-adhkar .shelf { display:grid !important; grid-template-columns:repeat(4, minmax(172px, 1fr)); grid-auto-flow:row; justify-content:start; width:max-content; max-width:100%; margin:0 !important; padding:2px 0 6px !important; }
+  #page-adhkar .shelf-card { flex:none !important; width:auto !important; grid-column:auto !important; }
+}
 #page-adhkar .shelf-card.is-now { box-shadow:inset 0 0 0 1.5px var(--nl-ac2) !important; }
 #page-adhkar .shelf-card.is-now::after { content:"هلّق"; position:absolute; top:12px; left:12px; display:block !important; font-size:11px; font-weight:600; line-height:1; padding:5px 9px; border-radius:999px; background:var(--nl-ac2); color:var(--nl-fill-ink); }
 body.dark-mode #page-adhkar .shelf-card.is-now::after { color:#161915; }
@@ -652,12 +668,25 @@ html { overscroll-behavior-y:none; }
 .da-act svg { width:18px; height:18px; flex:none; }
 :is(.da-act, .da-text):hover { background:color-mix(in srgb, var(--nl-ink) 4%, transparent); }
 :is(.da-act, .da-text):active { transform:translateY(1px); }
-/* عاللابتوب: «يومك» والآية جنب بعض، والآية بنص بطاقتها */
+/* عاللابتوب (الإصدار 40، شكوى: «فراغات بالمربعات»): كانوا جنب بعض بنص عرض الصفحة وفي فراغ كبير جواتن (زر «ابدأ» بعيد
+   عن السطر، والآية بنص بطاقة طويلة). هلّق كل وحدة بعرض الصفحة:
+   - «يومك»: الدائرة والعنوان عاليمين، والمحطات الأربعة بصف وحدة بينهن خط، واللي وقتها هلّق عليها «ابدأ» تحتها
+   - «آية اليوم»: خط أكبر بعرض أوسع، فبتاخد سطر أو سطرين وبتتعبّى البطاقة */
 @media (min-width:900px) {
-  #page-home .home-dashboard { grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr) !important; align-items:stretch; }
-  #page-home .day-ayah { align-content:center; padding-block:16px 10px; }
-  .da-text { --da-fs:24px; height:190px; }
-}@media (prefers-reduced-motion: reduce) { .dp-ring { transition:none; } }
+  #page-home .home-dashboard { grid-template-columns:minmax(0, 1fr) !important; align-items:start; }
+  #page-home .day-path { grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:0 28px; padding:16px 24px; }
+  #page-home .day-path .dp-head { padding-inline-end:8px; }
+  #page-home .dp-steps { grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:6px; }
+  #page-home .dp-step button { grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto auto; justify-items:center; align-content:start; text-align:center; gap:6px; min-height:0; padding:12px 6px 14px; }
+  #page-home .dp-dot { position:relative; z-index:1; }
+  #page-home .dp-step + .dp-step button::before { top:24px; height:2px; width:100%; inset-inline-start:auto; inset-inline-end:50%; }
+  #page-home .dp-txt b { font-size:15.5px; }
+  #page-home .dp-go { padding:6px 18px; }
+  #page-home .day-ayah { align-content:start; gap:4px; padding:14px 24px 8px; }
+  .da-text { --da-fs:28px; height:104px; }
+  .da-acts { padding-bottom:2px; }
+}
+@media (prefers-reduced-motion: reduce) { .dp-ring { transition:none; } }
 
 /* ===== الإصدار 30: بالمتصفح الرئيسية = صفحة التثبيت (install.js ← #page-home.is-install، و html.web-guess أول لحظة) ===== */
 .web-hero { display:none; }
