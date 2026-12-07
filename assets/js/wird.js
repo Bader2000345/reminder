@@ -444,8 +444,7 @@ const Wird = (() => {
             : t.done ? `أتممت ورد اليوم ✓ · ${range}` : `ورد اليوم: ${range} · ${fmt(Math.round(todayFraction() * 100))}٪`;
         const lead = $('quran-lead');
         if (lead) lead.textContent = isComplete() ? `ختمات مكتملة: ${fmt(S.khatmas)}` : `اليوم ${fmt(dayN)} من ${fmt(totalDays)} بخطّتك`;
-        const sub = $('q-continue-sub');
-        if (sub) sub.textContent = isComplete() ? 'ابدأ ختمة جديدة' : `من صفحة ${fmt(readerStartPage())} بالمصحف`;
+        paintContinueSub();
         const cur = $('wird-current-aya-num'); if (cur) cur.textContent = fmt(isComplete() ? TOTAL : pageNo(S.readCount));
         const plan = $('q-plan-sub');
         if (plan) plan.textContent = S.mode === 'sahaba' ? 'تحزيب الصحابة · حزب كل يوم'
@@ -589,7 +588,16 @@ const Wird = (() => {
     }
     function readerStartPage() {
         if (isComplete()) return pageNo(TOTAL - 1);
-        return pageNo(S.today.done ? S.readCount - 1 : S.readCount);
+        const w = pageNo(S.today.done ? S.readCount - 1 : S.readCount);
+        // الإصدار 41: خلّص ورد اليوم وكمّل قراية بالمصحف؟ «أكمل وردك» بيرجّعو لآخر صفحة وقف عليها، مو لآخر صفحة بالورد (كان «يرجّعني لورا»).
+        // (ما دام ورد اليوم ما خلص، الورد هو الأساس. وإذا آخر صفحة بعيدة جدًا يعني كان بمكان ثاني، فنضل على الورد)
+        const last = typeof Reader !== 'undefined' && Reader.lastPage ? Reader.lastPage() : 0;
+        return S.today.done && last > w && last - w <= 100 ? last : w;
+    }
+    // «من صفحة N بالمصحف» تحت زر «أكمل وردك»: بتتحدّث لما يقلّب القارئ أو يسكّر
+    function paintContinueSub() {
+        const sub = $('q-continue-sub');
+        if (sub) sub.textContent = isComplete() ? 'ابدأ ختمة جديدة' : `من صفحة ${fmt(readerStartPage())} بالمصحف`;
     }
     // «أكمل وردك»: المصحف على صفحة الورد (الختمة المكتملة بتفتح نافذة ختمة جديدة)
     function openReader() {
@@ -765,6 +773,7 @@ const Wird = (() => {
         // ق3 + الإصدار 28: «تابع الورد» وزر الورد وكبسة عالآية بالصفحة كلهن بيفتحوا رزمة الورد
         // الإصدار 38-ب: «أكمل وردك» بيفتح المصحف؛ آية بآية انشال من الصفحة (openFocus بقي للكود القديم بس)
         $('q-continue')?.addEventListener('click', openReader);
+        if (typeof Reader !== 'undefined' && Reader.onPage) Reader.onPage(paintContinueSub);
         $('wird-focus-btn').addEventListener('click', openFocus);
         $('wird-open')?.addEventListener('click', openFocus);
         // مجموعتا «ختمتك» و«التنزيلات»: مطويتين، والحالة بتنحفظ

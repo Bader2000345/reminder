@@ -244,6 +244,10 @@ html[dir="ltr"] .rd-row.is-two > :first-child { box-shadow:inset 1px 0 0 var(--q
    النصي) تمريرها حر، لأنو الوقوف الإجباري كان يعلّق عجلة الماوس بآخر الصفحة */
 .reader .reader-stage[data-flow="1"][data-snap="1"] { scroll-snap-type:y mandatory; }
 .reader-stage[data-snap="1"] .rd-flow > .rd-row { scroll-snap-align:start; scroll-snap-stop:always; }
+/* الإصدار 41: صفوف «محجوزة» (reader.js: makeShell). الهيكل بيمدّ بطول الصف المحجوز، ولما تنحمّل الصفحة بتاخد مكانو بنفس الغلاف */
+.rd-row.is-pending > .qp-skeleton, .rd-row.is-pending > .tp-skeleton { align-self:stretch; }
+.rd-row.is-failed, .rd-spread.is-failed { align-items:center; justify-content:center; }
+.rd-retry { margin:auto; padding:12px 18px; border:1px solid var(--qp-line); border-radius:14px; background:none; color:var(--qp-ink); font:500 14px/1.5 var(--font-main, "Readex Pro"), sans-serif; cursor:pointer; }
 /* عالشاشات العريضة: الصفحة بعرض كتاب بالنص */
 .qp.is-flow { max-width:580px; margin-inline:auto; }
 .rd-row > .tp { max-width:760px; margin-inline:auto; }

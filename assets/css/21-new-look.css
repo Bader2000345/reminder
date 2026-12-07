@@ -51,6 +51,9 @@ body:is(.dark-mode, :not(.dark-mode)) {
 #page-home::before, #page-home::after { content:none !important; }
 /* (المصحف .reader طبقة فوق الصفحة: لازم يضل إلو لون ورقه من 17-mushaf.css، وإلا بتبيّن صفحة القرآن من وراه) */
 .main-content { background:transparent !important; }
+/* 7 كانون الأول (شكوى: «الكلمات عم تغيّر مقاس الصفحة»): .main-content ولد flex بلا عرض، فكان عرضو على قد أعرض محتوى فيه،
+   والذكر القصير بأول الرئيسية كان يضيّق الصفحة كلها (295px بدل 390) وكل ذكر بعرض. هلّق دايمًا بعرض الشاشة (فحص: 27 ذكر × 5 قياسات) */
+.app-shell > .main-content { flex:1 1 0% !important; width:auto !important; min-width:0 !important; }
 
 /* ===================== الخطوط ===================== */
 h1, h2, h3, .page-header h1, .home-intro h1, .shelf-t, .set-sec-t { font-family:var(--title-font) !important; letter-spacing:0 !important; }
