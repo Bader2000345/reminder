@@ -33,6 +33,13 @@ const Reader = (() => {
     let token = 0, usedFs = false, current = null, pendingFlash = null, suppressTap = false, turnDir = 0, clockTimer = 0;
     const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
     const msg = t => el('p', 'rd-msg', t);
+    // الإصدار 42: أقصى عدد صفحات/صفوف محجوزة بالمصحف (الفاضية رخيصة، فالرقم أكبر من قبل وقص الصفحات صار نادر)
+    const KEEP_MAX = 13;
+    // سجل صغير بالذاكرة (آخر 300 حدث بس، بلا أي شي يطلع من الجهاز): لما حدا يبلّغ «المصحف عم يتحرك لحالو» بيضغط «نسخ تقرير المشكلة» من «تنسيق المصحف»
+    // وبيبعتلنا النص، ومنعرف مين حرّك الشاشة ومتى
+    const DBG = [], dbgT0 = performance.now();
+    const dbg = (...a) => { DBG.push(Math.round(performance.now() - dbgT0) + ' ' + a.join(' ')); if (DBG.length > 300) DBG.shift(); };
+    try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.duration > 200) dbg('LONGTASK', Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) {}
     // معاينة «تنسيق المصحف» (البسملة بصيغة التجويد)
     const PREVIEW_TAJWEED = 'بِسْمِ [h:1[ٱ]للَّهِ [h:2[ٱ][l[ل]رَّحْمَ[n[ـٰ]نِ [h:3[ٱ][l[ل]رَّح[p[ِي]مِ';
 
@@ -163,6 +170,7 @@ const Reader = (() => {
     function flash(key) {
         const all = stage.querySelectorAll(`.ayah[data-k="${key}"], .qw[data-k="${key}"]`);
         if (!all.length) return;
+        markIntent();
         all[0].scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
         all.forEach(sp => sp.classList.add('is-flash'));
         setTimeout(() => all.forEach(sp => sp.classList.remove('is-flash')), 2800);
@@ -322,6 +330,7 @@ const Reader = (() => {
     function prependShell() {
         const f = flow, first = f.box.firstElementChild, n = first._pages[0] - 1;
         if (n < 1) return false;
+        dbg('PREPEND-V', n);
         f.box.prepend(makeShell(spreadOf(n))); return true;
     }
     // صفوف محجوزة بعد الصفحة يلي عالشاشة هلق (مو بعد آخر صفحة انحفظت): ٤ وقت ما يكون المصحف واقف، وما بتنقص عن ١ وهو عم يمشي
@@ -345,7 +354,7 @@ const Reader = (() => {
         return row;
     }
     function renderFlow() {
-        ++token;
+        ++token; dbg('RENDER-V', st.page); closeIntent(); // الصفحة المطلوبة انعرضت: ما منضل ننتظر «نيّة مفتوحة» بعد فتح المصحف
         const pages = spreadOf(st.page);
         shownSpread = pages; current = { n: pages[0], pages, s: QuranData.surahAtPage(pages[0]) };
         pageListeners.forEach(fn => { try { fn(pages); } catch (e) {} });
@@ -369,6 +378,25 @@ const Reader = (() => {
     // اللمس: الإصبع نازل. إذا ضاع touchend (مثلًا الصفحة يلي لمسناها انشالت) ما منضل نظنو نازل أكتر من ثانية ونص
     let hTouching = false, touchAt = 0;
     const touchBusy = () => hTouching && performance.now() - touchAt < 1500;
+    // OPUS-PATCH: «نيّة المستخدم» = آخر لمس/عجلة/مفتاح/goTo. الحركة بلا نيّة (المتصفح أو كودنا) ما بتغيّر الصفحة ولا بتكبّر الحجز
+    // النيّة بتضل صالحة ٢.٥ ثانية من آخر لمسة، وإذا الجوال بطيء وتأخّرت التعبئة فبتضل (حتى ٨ ثواني) لحد ما تنثبّت الصفحة (commit) مرة
+    let intentAt = 0, intentOpen = false, lastInputLog = 0;
+    const markIntent = () => { intentAt = performance.now(); intentOpen = true; };
+    const hasIntent = () => { if (hTouching) return true; const d = performance.now() - intentAt; return d < 2500 || (intentOpen && d < 8000); };
+    const closeIntent = () => { intentOpen = false; };
+    ['touchstart', 'touchend', 'wheel', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown'].forEach(t => addEventListener(t, e => {
+        markIntent();
+        const n = performance.now(); if (n - lastInputLog > 300) { lastInputLog = n; dbg('INPUT', e.type); }
+    }, { passive: true, capture: true }));
+    // مصحف عم يتحرك لحالو وكل مرة منرجّعو = رجفة: أقصى ٣ ترجيعات بـ٢ ثانية، وبعدها منقبل مكانو الجديد (أحسن من الرجفة)
+    let revertTimes = [], noIntentLogAt = 0;
+    function revertOk() {
+        const n = performance.now(); revertTimes = revertTimes.filter(t => n - t < 2000);
+        if (revertTimes.length >= 3) { dbg('REVERT-CAP accept'); return false; }
+        revertTimes.push(n); return true;
+    }
+    addEventListener('resize', () => dbg('RESIZE', innerWidth + 'x' + innerHeight));
+    if (window.visualViewport) visualViewport.addEventListener('resize', () => dbg('VVIEWPORT', Math.round(visualViewport.width) + 'x' + Math.round(visualViewport.height)));
     // «لسا عم يمشي؟» منقيس مكان التمرير نفسو ومنقارنو بمكانو وقت آخر حدث scroll، مو بس وقت آخر حدث:
     // الجوال البطيء بيتأخر بإرسال الأحداث والصفحة لسا بتمشي، فكنّا نظنها وقفت ونغيّر بالصفحات وهي عم تتحرك (شكوى 7 كانون الأول)
     // (المكان وقت آخر حدث بيتسجّل بـonFlowScroll/onHScroll؛ إذا اختلف عن مكانو هلق = في حركة لسا ما وصل حدثها)
@@ -402,19 +430,27 @@ const Reader = (() => {
     function holdPlace(change) {
         const keep = rowAtLine(), y0 = keep ? keep.getBoundingClientRect().top : 0;
         change();
-        if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) stage.scrollTop += d; }
+        if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) { dbg('HOLD-V', Math.round(d)); stage.scrollTop += d; } }
     }
     // ونخلّي المتصفح ينسى الصفحة القديمة: منطفّي الوقوف عند الصفحات لحظة ونشغّلو (إحنا واقفين بالضبط عالصفحة، فما بتتحرك)
     function resnap() {
         const s = stage.dataset.snap;
         if (s !== '1') return;
+        dbg('RESNAP-V');
         stage.dataset.snap = ''; void stage.offsetHeight; stage.dataset.snap = s;
+    }
+    // قلبة لازم تكمل والمتصفح عم يرجّعنا بحركة الوقوف تبعو: منطفّي الوقوف ونمرّر بحركتنا، وبيرجع يشتغل لما يوقف التمرير (vSettle)
+    function repairTo(row) {
+        stage.dataset.snap = '';
+        stage.scrollTo({ top: rowTop(row), behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        setTimeout(() => { if (flow && !vBusyMoving()) updateSnap(); }, 900);
     }
     function trimFlow() {
         const f = flow; if (!f) return;
         const keepRow = rowOf(shownSpread[0]) || rowAtLine();
         holdPlace(() => {
-            while (f.box.children.length > 9) {
+            while (f.box.children.length > KEEP_MAX) {
+                dbg('TRIM-V', f.box.children.length);
                 const rows = rowItems(), i = rows.indexOf(keepRow);
                 // منشيل من الجهة الأبعد عن الصفحة الحالية
                 (i > rows.length - 1 - i ? rows[0] : rows[rows.length - 1]).remove();
@@ -428,8 +464,9 @@ const Reader = (() => {
         if (!flow || root.hidden) return;
         const now = performance.now();
         vLastScroll = now; vLastTop = stage.scrollTop;
+        if (!hasIntent() && now - noIntentLogAt > 250) { noIntentLogAt = now; dbg('SCROLL-NOINTENT-V', Math.round(vLastTop), 'row', (rowAtLine() || {})._pages?.[0]); }
         // وهي عم تمشي: بس إذا ما ضل أي صف قدّامها (طريق مسدود)، ومو أكتر من مرة كل ١٢٠ جزء من الثانية
-        if (now - vAheadAt > 120) { vAheadAt = now; ensureAhead(1); pumpFill(); }
+        if (now - vAheadAt > 120 && hasIntent()) { vAheadAt = now; ensureAhead(1); pumpFill(); }
         clearTimeout(vIdle); vIdle = setTimeout(vSettle, 160);
     }
     // السطر يلي مغطّي نص الشاشة (أو الأقرب إذا النص وقع بالفراغ بين صفحتين)
@@ -444,8 +481,12 @@ const Reader = (() => {
         if (!flow || root.hidden) return;
         if (vBusyMoving()) { clearTimeout(vIdle); vIdle = setTimeout(vSettle, 120); return; }
         const row = rowAtLine();
-        if (row && row._pages[0] !== shownSpread[0]) flowPageChanged(row);
-        resnap();
+        if (row && row._pages[0] !== shownSpread[0]) {
+            const home = rowOf(shownSpread[0]);
+            if (!hasIntent() && home && revertOk()) { dbg('REVERT-V', row._pages[0], '->', shownSpread[0]); stage.scrollTo({ top: rowTop(home) }); closeIntent(); return; } // OPUS-PATCH: تحرّك لحالو → رجّعو
+            flowPageChanged(row);
+        }
+        updateSnap(); if (hasIntent()) resnap();
         ensureAhead();
         if (stage.scrollTop < stage.clientHeight * .6) growFlow(-1);
         trimFlow();
@@ -453,14 +494,15 @@ const Reader = (() => {
     }
     function flowPageChanged(row) {
         const prev = shownSpread, pages = row._pages;
-        st.page = pages[0]; save(); updateResume();
+        dbg('COMMIT-V', pages.join('+'), 'from', prev.join('+'), hasIntent() ? 'intent' : 'NO-INTENT');
+        st.page = pages[0]; save(); updateResume(); closeIntent();
         shownSpread = pages;
         current = { n: pages[0], pages, s: Number(row.firstElementChild.dataset.surah) || QuranData.surahAtPage(pages[0]) };
         paintPager(pages, current.s, true);
         pageListeners.forEach(fn => { try { fn(pages); } catch (e) {} });
         paintPlaying();
         // نزل للصفحة الجاية = خلّص يلي قبلها (تقدّم الورد)
-        if (advanceHook && pages[0] === prev[prev.length - 1] + 1) prev.forEach(p => advanceHook(p));
+        advanceFrom(prev, pages);
         const next = pages[pages.length - 1] + 1;
         if (st.mode === 'mushaf') Mushaf.prefetch(next + 3); // الصفوف المحجوزة (٣ قدّام) بتنزّل لحالها، وهي الرابعة
     }
@@ -477,7 +519,16 @@ const Reader = (() => {
         if (!hflow || !it) return;
         const d = it.getBoundingClientRect().left - hflow.box.getBoundingClientRect().left;
         if (Math.abs(d) < 1) return;
-        hflow.box.scrollBy({ left: d, behavior: smooth && !reduceMotion.matches ? 'smooth' : 'auto' });
+        dbg('HALIGN', Math.round(d), smooth ? 'smooth' : 'auto');
+        // أكتر من صفحة: «scroll-snap-stop: always» بيوقّف الحركة البرمجية عند أول صفحة (لقيتها مراجعة 9 كانون الأول)، فمنطفّي الوقوف لحظة ونرجّعو
+        const b = hflow.box;
+        const here = hItemAtLine(), all = hItems();
+        if (here && Math.abs(all.indexOf(it) - all.indexOf(here)) >= 2) {
+            b.style.scrollSnapType = 'none'; b.scrollBy({ left: d, behavior: 'auto' });
+            setTimeout(() => { if (hflow && hflow.box === b) b.style.scrollSnapType = ''; }, 80);
+            return;
+        }
+        b.scrollBy({ left: d, behavior: smooth && !reduceMotion.matches ? 'smooth' : 'auto' });
     }
     function fitHItem(it) {
         const cards = [...it.querySelectorAll('.qp:not(.qp-skeleton)')];
@@ -550,13 +601,14 @@ const Reader = (() => {
     function hPrependShell() {
         const f = hflow, first = f.box.firstElementChild, n = first._pages[0] - 1;
         if (n < 1) return false;
+        dbg('PREPEND-H', n);
         f.box.prepend(makeHShell(spreadOf(n))); return true;
     }
     // منحافظ عالصفحة يلي عم يقراها (يلي عالشاشة هلق) بمكانها (ما بتنط) لما نزيد أو نشيل من الطرفين
     function hHold(change) {
         const keep = hItemAtLine() || hItemOf(shownSpread[0]), x0 = keep ? keep.getBoundingClientRect().left : 0;
         change();
-        if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().left - x0; if (Math.abs(d) >= 1) hflow.box.scrollBy({ left: d }); }
+        if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().left - x0; if (Math.abs(d) >= 1) { dbg('HOLD-H', Math.round(d)); hflow.box.scrollBy({ left: d }); } }
     }
     // خانات محجوزة بعد الصفحة يلي عالشاشة هلق: ٣ وقت ما يكون واقف، وما بتنقص عن ١ وهو عم يمشي
     function hEnsure(want = 3) {
@@ -578,17 +630,18 @@ const Reader = (() => {
         return it;
     }
     function hTrim() {
-        const f = hflow; if (!f || f.box.children.length <= 9) return;
+        const f = hflow; if (!f || f.box.children.length <= KEEP_MAX) return;
         const keep = hItemAtLine() || hItemOf(shownSpread[0]);
         hHold(() => {
-            while (f.box.children.length > 9) {
+            while (f.box.children.length > KEEP_MAX) {
+                dbg('TRIM-H', f.box.children.length);
                 const items = hItems(), i = items.indexOf(keep);
                 (i > items.length - 1 - i ? items[0] : items[items.length - 1]).remove();
             }
         });
     }
     function renderH() {
-        ++token;
+        ++token; dbg('RENDER-H', st.page); closeIntent();
         const pages = spreadOf(st.page);
         shownSpread = pages; current = { n: pages[0], pages, s: QuranData.surahAtPage(pages[0]) };
         pageListeners.forEach(fn => { try { fn(pages); } catch (e) {} });
@@ -634,6 +687,7 @@ const Reader = (() => {
     function hResnap() {
         const b = hflow && hflow.box;
         if (!b || b.classList.contains('is-drag')) return;
+        dbg('RESNAP-H');
         b.style.scrollSnapType = 'none'; void b.offsetWidth; b.style.scrollSnapType = '';
     }
     // الصفحة الحالية بتتغيّر بس لما يوقف السحب (5 كانون الأول: «شريط الصفحات بالأفقي بيقدّم وبيرجع كتير»
@@ -643,7 +697,8 @@ const Reader = (() => {
         if (!hflow || root.hidden) return;
         const now = performance.now();
         hLastScroll = now; hLastLeft = hflow.box.scrollLeft;
-        if (now - hAheadAt > 120) { hAheadAt = now; hEnsure(1); hPump(); }
+        if (!hasIntent() && now - noIntentLogAt > 250) { noIntentLogAt = now; dbg('SCROLL-NOINTENT-H', Math.round(hLastLeft), 'item', (hItemAtLine() || {})._pages?.[0]); }
+        if (now - hAheadAt > 120 && hasIntent()) { hAheadAt = now; hEnsure(1); hPump(); }
         clearTimeout(hIdle); hIdle = setTimeout(hSettle, 160);
     }
     // الخانة يلي عالشاشة هلق (منتصف المسرح)
@@ -656,8 +711,12 @@ const Reader = (() => {
         if (!hflow || root.hidden) return;
         if (hBusyMoving()) { clearTimeout(hIdle); hIdle = setTimeout(hSettle, 120); return; }
         const it = hItemAtLine();
-        if (it && it._pages[0] !== shownSpread[0]) hPageChanged(it);
-        hResnap();
+        if (it && it._pages[0] !== shownSpread[0]) {
+            const home = hItemOf(shownSpread[0]);
+            if (!hasIntent() && home && revertOk()) { dbg('REVERT-H', it._pages[0], '->', shownSpread[0]); hAlign(home); closeIntent(); return; } // OPUS-PATCH: تحرّك لحالو → رجّعو
+            hPageChanged(it);
+        }
+        if (hasIntent()) hResnap();
         hGrowNear();
     }
     // اللمس: بنسجّل نزول الإصبع ورفعو (ومعو احتياط إذا ضاع touchend، شوف touchBusy)
@@ -667,14 +726,15 @@ const Reader = (() => {
     stage.addEventListener('touchcancel', () => { hTouching = false; }, { passive: true });
     function hPageChanged(it) {
         const prev = shownSpread, pages = it._pages;
-        st.page = pages[0]; save(); updateResume();
+        dbg('COMMIT-H', pages.join('+'), 'from', prev.join('+'), hasIntent() ? 'intent' : 'NO-INTENT');
+        st.page = pages[0]; save(); updateResume(); closeIntent();
         shownSpread = pages;
         current = { n: pages[0], pages, s: Number(it.firstElementChild.dataset.surah) || QuranData.surahAtPage(pages[0]) };
         paintPager(pages, current.s, true);
         pageListeners.forEach(fn => { try { fn(pages); } catch (e) {} });
         paintPlaying();
         // انتقل للصفحة الجاية = خلّص يلي قبلها (تقدّم الورد)
-        if (advanceHook && pages[0] === prev[prev.length - 1] + 1) prev.forEach(p => advanceHook(p));
+        advanceFrom(prev, pages);
         const next = pages[pages.length - 1] + 1;
         if (st.mode === 'mushaf') Mushaf.prefetch(next + 3);
     }
@@ -734,9 +794,11 @@ const Reader = (() => {
         const all = stage.querySelectorAll(`.ayah[data-k="${playingKey}"], .qw[data-k="${playingKey}"]`);
         all.forEach(x => x.classList.add('is-playing'));
         // بالنصي الصفحة بتنزل لحالها للآية إذا كانت برّا الشاشة
-        if (st.mode === 'text' && all[0]) {
-            const r = all[0].getBoundingClientRect(), sr = stage.getBoundingClientRect();
-            if (r.top < sr.top + 60 || r.bottom > sr.bottom - 160) all[0].scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        // (الإصدار 42: بس إذا الآية بالصفحة يلي القارئ فيها هلق؛ قبل كان يرجّعو لآية التلاوة وهو عم يقلّب لصفحة تانية)
+        const here = st.mode === 'text' && [...all].find(x => { const it = x.closest('.rd-row, .rd-spread'); return it && it._pages && it._pages.includes(shownSpread[0]); });
+        if (here) {
+            const r = here.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+            if (r.top < sr.top + 60 || r.bottom > sr.bottom - 160) { markIntent(); here.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); }
         }
     }
     // الصفحة بتلحق التلاوة بس إذا القارئ لسا عالصفحة يلي كانت فيها الآية قبل (7 كانون الأول: كان يقلّب بإيدو والتلاوة ترجّعو لصفحتها)
@@ -797,8 +859,16 @@ const Reader = (() => {
     }
 
     let advanceHook = null;
+    // تقدّم الورد: كل صفحة قرأها قبل ما يقلّب للي بعدها. إذا قلبتين لحقوا بعض قبل ما تستقر الأولى (قلب سريع أو جوال بطيء) الصفحة بالنص ما كانت
+    // بتنحسب أبدًا والورد بيضل واقف عندها («أكمل وردك» بيرجّعك لها). فبنحسب لحد صفحتين فاتوا (مو التمرير البعيد، هاد مو قراية)
+    function advanceFrom(prev, pages) {
+        if (!advanceHook) return;
+        const to = pages[0], last = prev[prev.length - 1];
+        if (to <= last || to - last > 3) return;
+        for (let p = prev[0]; p < to; p++) advanceHook(p);
+    }
     function goTo(n, sequential = false, flashKey = null) {
-        const prev = shownSpread;
+        const prev = shownSpread; markIntent(); // OPUS-PATCH
         n = Math.max(1, Math.min(TOTAL, parseInt(n, 10) || 1));
         turnDir = Math.sign(n - st.page);
         pendingFlash = flashKey;
@@ -1043,6 +1113,7 @@ const Reader = (() => {
     // على مسرح مخفي فيختار أول صفحة محمّلة ويحفظها، فالمصحف يرجع لصفحة غلط: شكوى «الذاكرة ما بترجعني محل سكّرت»)
     function syncPage() {
         if (root.hidden) return;
+        if (!hasIntent()) { save(); return; } // OPUS-PATCH: ما منحفظ مكان وصلو المصحف لحالو
         if (flow) { const r = rowAtLine(); if (r && r._pages[0] !== shownSpread[0]) flowPageChanged(r); }
         else if (hflow) { const it = hItemAtLine(); if (it && it._pages[0] !== shownSpread[0]) hPageChanged(it); }
         save();
@@ -1183,6 +1254,18 @@ const Reader = (() => {
         lg.hidden = !lg.hidden;
         e.currentTarget.setAttribute('aria-expanded', String(!lg.hidden));
     });
+    // «نسخ تقرير المشكلة»: بيجمع المعلومات التقنية + السجل الصغير بنص واحد، والمستخدم هو يلي بيبعتو (ما بيطلع شي لحالو)
+    $('rd-copy-report')?.addEventListener('click', async () => {
+        const rows = [
+            'مُذكّر — تقرير المصحف',
+            'build ' + (typeof APP_BUILD !== 'undefined' ? APP_BUILD : '?') + ' | ' + (matchMedia('(display-mode: standalone)').matches ? 'PWA' : 'متصفح') + ' | ' + innerWidth + 'x' + innerHeight + ' @' + (devicePixelRatio || 1),
+            'flow=' + st.flow + ' mode=' + st.mode + ' pager=' + st.pager + ' spread=' + st.spread + ' page=' + st.page + ' shown=' + shownSpread.join('+'),
+            navigator.userAgent,
+            '---', ...DBG.slice(-200)
+        ].join('\n');
+        try { await navigator.clipboard.writeText(rows); Toast.show('تم نسخ التقرير، الصقه وابعته لنا'); }
+        catch (e) { const ta = el('textarea'); ta.value = rows; document.body.append(ta); ta.select(); try { document.execCommand('copy'); Toast.show('تم نسخ التقرير، الصقه وابعته لنا'); } catch (e2) {} ta.remove(); }
+    });
     document.querySelectorAll('[data-rt]').forEach(b => b.addEventListener('click', () => { st.theme = b.dataset.rt; save(); applyTheme(); }));
     document.querySelectorAll('#reader-warm [data-warm]').forEach(b => b.addEventListener('click', () => { st.warm = b.dataset.warm; save(); applyTheme(); }));
     // «بالليل»: منراجع كل ١٠ دقايق إذا صار ليل أو طلع الفجر
@@ -1253,10 +1336,13 @@ const Reader = (() => {
         const p0 = here(), g0 = goal();
         if (g0 == null) return;
         setTimeout(() => {
-            if (root.hidden || touchBusy() || !(flow || hflow)) return;
+            if (root.hidden || touchBusy() || !(flow || hflow) || (flow ? vMoving() : hMoving())) return; // OPUS-PATCH: المتصفح لسا عم يكمّل؛ enforceFlip بيتأكد بعد ما يوقف
             const g = goal(); if (g == null || liveSpread().includes(target)) return;
             const left = Math.abs(g - here());
             if (left < 2 || left < Math.abs(g0 - p0) - 12) return; // وصلت أو عم تقرّب
+            // المتصفح عم يرجّعنا بحركة الوقوف تبعو: goTo العادية بتتخانق معها وبتخسر (مراجعة 7 كانون الأول)، فمنطفّي الوقوف ونكمّل بحركتنا
+            const row = flow && rowOf(target);
+            if (row) { repairTo(row); return; }
             goTo(target, dir > 0);
         }, 120);
     }
