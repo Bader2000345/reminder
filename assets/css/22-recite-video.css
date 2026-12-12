@@ -288,9 +288,17 @@ html[dir="ltr"] .reader[data-flow="scroll"] .rd-pager[data-style="pages"] .pg-bo
   flex:0 0 100%; width:100%; height:100% !important; min-height:0 !important; scroll-snap-align:start; scroll-snap-stop:always;
   overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; animation:none !important;
 }
-/* بين الصفحتين خط رفيع، بيبيّن بس وقت السحب */
-.reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread { box-shadow:inset -1px 0 0 var(--qp-line); }
-html[dir="ltr"] .reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread { box-shadow:inset 1px 0 0 var(--qp-line); }
+/* الإصدار 43: الشريط «شمال-يمين» والخانات بالمقلوب (reader.js: renderH، 604 عالشمال)، فالصفحة الجاية عالشمال متل المصحف بلا تمرير يمين-لشمال
+   (Safari عالآيفون كان يمشّي المصحف لحالو ويعلّقو بين صفحتين بالشريط يمين-لشمال). جوّا الخانة الكتابة بنفس اتجاه الصفحة */
+.reader-stage[data-flow="x"] .rd-hflow { direction:ltr; }
+html[dir="rtl"] .reader-stage[data-flow="x"] .rd-hflow > .rd-spread, html:not([dir]) .reader-stage[data-flow="x"] .rd-hflow > .rd-spread { direction:rtl; }
+/* بين الصفحتين خط رفيع، بيبيّن بس وقت السحب (الخانة التالية بالترتيب هي يلي عاليمين) */
+.reader-stage[data-flow="x"] .rd-hflow > .rd-spread + .rd-spread { box-shadow:inset 1px 0 0 var(--qp-line); }
+/* خانة لسا ما تعبّت: شكل «جارٍ التحميل» من الـCSS (ما فيها عناصر)، فالقلب السريع ما بيورجي شاشة سودا */
+.reader-stage[data-flow="x"] .rd-hflow > .rd-spread.is-empty {
+  box-sizing:border-box; padding:56px max(22px, 7vw) 64px; background-clip:content-box;
+  background-image:repeating-linear-gradient(180deg, transparent 0 22px, color-mix(in srgb, var(--qp-ink) 8%, transparent) 22px 36px);
+}
 .reader-stage[data-flow="x"][data-mode="text"] .rd-hflow > .rd-spread { align-items:flex-start; }
 .reader-stage[data-flow="x"][data-mode="text"] .rd-hflow > .rd-spread > .tp { min-height:100%; }
 /* (نهاية 39-ج) */
