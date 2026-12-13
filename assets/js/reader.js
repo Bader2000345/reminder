@@ -401,6 +401,8 @@ const Reader = (() => {
     const forgetIntent = () => { intentOpen = false; intentAt = -1e9; lineItem = null; lineByUser = false; };
     ['touchstart', 'touchend', 'wheel', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown'].forEach(t => addEventListener(t, e => {
         markIntent();
+        // (الإصدار 44) لمس أو عجلة = المستخدم ممكن يحرّك الشريط بإيدو، فيلي عالشاشة هلق هو المعتمد (الأسهم ما بتحرّكو لحالها، هي بتنادي goTo)
+        if (t === 'touchstart' || t === 'pointerdown' || t === 'mousedown' || t === 'wheel') hGuard = null;
         const n = performance.now(); if (n - lastInputLog > 300) { lastInputLog = n; dbg('INPUT', e.type); }
     }, { passive: true, capture: true }));
     // مصحف عم يتحرك لحالو وكل مرة منرجّعو = رجفة: أقصى ٣ ترجيعات بـ٢ ثانية، وبعدها منقبل مكانو الجديد (أحسن من الرجفة)
@@ -536,12 +538,29 @@ const Reader = (() => {
     const H_KEEP = 6; // الخانات المعبّاية حوالين الصفحة يلي عالشاشة؛ الأبعد بتفضى (مكانها بيضل)
     const hItems = () => (hflow ? hflow.items : []); // بترتيب الصفحات (مو ترتيب الشاشة)
     function hItemOf(n) { return (hflow && hflow.byPage.get(n)) || null; }
+    // الإصدار 44 (فيديو الآيفون 13 كانون الأول): كل نقلة كانت تنعمل مرتين — فتح عـ275 وصل لـ549، وعـ580 لـ604، والجمعة (+3) وصلت للتغابن (+6).
+    // Safari بيرجّع مكان التمرير القديم شوي بعد ما نحرّكو (التمرير عندو بعملية تانية)، فإذا انطلبت نفس النقلة مرتين قبل ما يتحدّث المكان
+    // (التأكد بعد فريمين، تغيير القياس، الشريط) كانت «حرّك كذا لقدّام» تنضاف فوق بعضها. هلق منحط المكان نفسو (رقم ثابت) مو «حرّك كذا»،
+    // فإذا انطلب مرتين بيضل نفس المكان. مكان الخانة جوّا الشريط ما بيتغيّر مع التمرير (الفرق بينها وبين أول خانة)
+    function hLeftOf(it) { const b = hflow && hflow.box, a = b && b.firstElementChild; return a && it ? it.offsetLeft - a.offsetLeft : 0; }
+    // وبما إنو Safari ممكن يضل يعطينا المكان القديم شوي بعد ما نحط الصفحة، منتذكّر وين حطّيناها: لحد ما يبيّن هالمكان عالشاشة
+    // (أو يلمس المستخدم، أو تمرق ثانية ونص) أي صفحة تانية منقراها منعتبرها قراية قديمة، فما منحفظها ولا منرجّع ولا منفضّي الصفحات حوالينا
+    let hGuard = null;
+    function hGuarded(at) {
+        const g = hGuard; if (!g) return false;
+        if (!hflow || !g.it.isConnected || performance.now() > g.until || at === g.it) { hGuard = null; return false; }
+        return true;
+    }
+    const hGuardTo = it => { hGuard = it ? { it, until: performance.now() + 1500 } : null; };
+    // الخانة يلي المستخدم عليها: يلي عالشاشة، إلا إذا لسا ما بيّن المكان يلي حطّيناه
+    function hHere() { const at = hItemAtLine(); return hGuarded(at) ? hGuard.it : (at || hItemOf(shownSpread[0])); }
     // منحط الخانة عالشاشة والوقوف مطفي، وبعدين منرجّعو (فالمتصفح ما بيتذكّر خانة قديمة)، وبعد فريمين منتأكد إنها هي يلي عالشاشة
     function hPlace(it, why, left = 2) {
-        const b = hflow && hflow.box; if (!b || !it) return;
+        const b = hflow && hflow.box; if (!b || !it || !b.clientWidth) return;
+        hGuardTo(it);
         b.style.scrollSnapType = 'none';
-        const d = it.getBoundingClientRect().left - b.getBoundingClientRect().left;
-        if (Math.abs(d) >= 1) b.scrollBy({ left: d, behavior: 'auto' });
+        const x = hLeftOf(it);
+        if (Math.abs(b.scrollLeft - x) >= 1) b.scrollLeft = x;
         void b.offsetWidth;
         b.style.scrollSnapType = '';
         hVerify(it, why, left);
@@ -558,19 +577,20 @@ const Reader = (() => {
     }
     // منحرّك الشريط لتصير الخانة بالضبط عالشاشة (بالفرق بين المكانين، فما بيهمنا اتجاه الصفحة يمين لشمال)
     function hAlign(it, smooth = false) {
-        if (!hflow || !it) return;
-        const d = it.getBoundingClientRect().left - hflow.box.getBoundingClientRect().left;
+        if (!hflow || !it || !hflow.box.clientWidth) return;
+        const b = hflow.box, x = hLeftOf(it), d = x - b.scrollLeft; // (الإصدار 44: مكان ثابت، مو «حرّك كذا»، شوف hLeftOf)
         if (Math.abs(d) < 1) return;
         dbg('HALIGN', Math.round(d), smooth ? 'smooth' : 'auto');
         // أكتر من صفحة: «scroll-snap-stop: always» بيوقّف الحركة البرمجية عند أول صفحة (لقيتها مراجعة 9 كانون الأول)، فمنطفّي الوقوف لحظة ونرجّعو
-        const b = hflow.box;
         const here = hItemAtLine();
         if (!here || Math.abs(it._i - here._i) >= 2) {
-            b.style.scrollSnapType = 'none'; b.scrollBy({ left: d, behavior: 'auto' });
+            hGuardTo(it);
+            b.style.scrollSnapType = 'none'; b.scrollLeft = x;
             setTimeout(() => { if (hflow && hflow.box === b) { b.style.scrollSnapType = ''; hVerify(it, 'jump'); } }, 80);
             return;
         }
-        b.scrollBy({ left: d, behavior: smooth && !reduceMotion.matches ? 'smooth' : 'auto' });
+        hGuardTo(it);
+        b.scrollTo({ left: x, behavior: smooth && !reduceMotion.matches ? 'smooth' : 'auto' });
     }
     function fitHItem(it) {
         const cards = [...it.querySelectorAll('.qp:not(.qp-skeleton)')];
@@ -587,7 +607,7 @@ const Reader = (() => {
     // بنحمّل بس حوالين الصفحة يلي عالشاشة: وحدة ورا و٣ قدّام، الأقرب أول
     function hPump() {
         const f = hflow; if (!f || root.hidden) return;
-        const items = f.items, at = hItemAtLine() || hItemOf(shownSpread[0]); if (!at) return;
+        const items = f.items, at = hHere(); if (!at) return;
         const li = at._i, todo = [];
         for (let i = Math.max(0, li - 1); i <= Math.min(items.length - 1, li + 3); i++) {
             const x = items[i];
@@ -617,7 +637,7 @@ const Reader = (() => {
             clearTimeout(hIdle); hSettle();
         }
         // صارت بعيدة عن الشاشة وهي عم تنحمّل (قلب سريع): ما منعبّيها
-        const here = hItemAtLine() || hItemOf(shownSpread[0]);
+        const here = hHere();
         if (here && Math.abs(it._i - here._i) > H_KEEP) { it._nodes = null; it._err = false; return; }
         if (it._err) { hFail(f, it); return; }
         const nodes = it._nodes; it._nodes = null;
@@ -662,7 +682,7 @@ const Reader = (() => {
     // الخانات البعيدة (أكتر من H_KEEP عن يلي عالشاشة) بتفضى بس، ما بتنشال
     function hTrim() {
         const f = hflow; if (!f) return;
-        const at = hItemAtLine() || hItemOf(shownSpread[0]); if (!at) return;
+        const at = hHere(); if (!at) return;
         for (const x of f.items) {
             if (Math.abs(x._i - at._i) <= H_KEEP || x._loading) continue;
             if (x._ready || x._failed || x._nodes || x._err || x.firstChild) hEmpty(x);
@@ -752,6 +772,8 @@ const Reader = (() => {
         if (!hflow || root.hidden) return;
         if (hBusyMoving()) { clearTimeout(hIdle); hIdle = setTimeout(hSettle, 120); return; }
         const it = hItemAtLine();
+        // (الإصدار 44) لسا ما بيّن المكان يلي حطّينا الصفحة فيه: قراية قديمة من Safari، منستنّى شوي ومنرجع نشوف
+        if (hGuarded(it)) { dbg('GUARD-H', it ? it._pages[0] : '-', 'want', hGuard.it._pages[0]); clearTimeout(hIdle); hIdle = setTimeout(hSettle, 150); return; }
         let moved = false;
         if (it && it._pages[0] !== shownSpread[0]) {
             const home = hItemOf(shownSpread[0]);
@@ -952,8 +974,11 @@ const Reader = (() => {
         if (sequential && advanceHook && n === prev[prev.length - 1] + 1) prev.forEach(p => advanceHook(p));
     }
     // التالي/السابق: صفحة، أو صفحتين بالمصحف المفتوح
-    const nextPage = () => { const n = shownSpread[shownSpread.length - 1] + 1; if (n <= TOTAL) goTo(n, true); };
-    const prevPage = () => { const n = shownSpread[0] - 1; if (n >= 1) goTo(n); };
+    // (الإصدار 44) بـ«أفقي» منعدّ من الصفحة يلي عالشاشة (أو يلي لسا حاطّينها، hHere)، مو من آخر صفحة تثبّتت: إذا Safari أخّر التثبيت
+    // كانت «الصفحة يلي قبل» تنحسب من صفحة قديمة فتنحفظ صفحة غلط
+    const flipBase = () => (hflow ? liveSpread() : shownSpread);
+    const nextPage = () => { const b = flipBase(), n = b[b.length - 1] + 1; if (n <= TOTAL) goTo(n, true); };
+    const prevPage = () => { const n = flipBase()[0] - 1; if (n >= 1) goTo(n); };
     // الإصدار 28: هالسطر برّا المصحف (بصفحة القرآن)، فرقمو بالإنجليزي متل باقي التطبيق
     function updateResume() { const r = $('reader-resume'); if (r) r.textContent = 'من صفحة ' + st.page.toLocaleString('ar-EG-u-nu-latn'); }
 
@@ -1003,7 +1028,9 @@ const Reader = (() => {
         if (Math.abs(delta) < 1) return;
         const glide = smooth && Math.abs(delta) < 400 && !reduceMotion.matches;
         // الشريط ما بيتمرّر بالإصبع لحالو (شوف stripGesture)، فتحريكو من هون ما بيعمل شي غير إنو يتبع الصفحة
-        strip.scrollBy(v ? { top: delta, behavior: glide ? 'smooth' : 'auto' } : { left: delta, behavior: glide ? 'smooth' : 'auto' });
+        // (الإصدار 44: منحط المكان نفسو مو «حرّك كذا»، متل hLeftOf: عالآيفون الطلب المكرّر كان يضاعف المسافة، 275 بيّن 549)
+        const to = (v ? strip.scrollTop : strip.scrollLeft) + delta, behavior = glide ? 'smooth' : 'auto';
+        strip.scrollTo(v ? { top: to, behavior } : { left: to, behavior });
     }
     // السحب عالشريط، بثلاث حركات واضحة (7 كانون الأول: السحبة يلي بتبلّش عالشريط كانت تمرّره هو وتنقل المصحف 5 صفحات لحالو):
     //   ضغطة عالشريحة = انتقال لصفحتها · سحبة سريعة = قلب صفحة (متل السحب عالمصحف بالضبط، فما بيخطف الشريط سحبتك)
@@ -1146,7 +1173,8 @@ const Reader = (() => {
         root.hidden = false; document.body.classList.add('reader-open');
         Immersive.enter(root, { onClose: close, hideAfter: 2500 });
         KeepAwake.on('reader'); // الشاشة ما بتطفي وقت القراءة
-        turnDir = 0; applyTheme(); buildPager(); render();
+        // (الإصدار 44) الشريط بيتبني عالصفحة يلي رح تنفتح، مو عالصفحة يلي سكّرنا عليها آخر مرة (كان يتحرك مرتين ورا بعض)
+        turnDir = 0; applyTheme(); shownSpread = spreadOf(st.page); buildPager(); render();
         // الساعة براس الصفحة
         clearInterval(clockTimer); clockTimer = setInterval(() => Mushaf.tickClocks(stage), 30 * 1000);
         try { if (window.matchMedia('(min-width: 701px)').matches && document.documentElement.requestFullscreen) { await document.documentElement.requestFullscreen(); usedFs = true; } } catch (e) { usedFs = false; }
@@ -1158,7 +1186,8 @@ const Reader = (() => {
         // OPUS-PATCH: ما منحفظ مكان وصلو المصحف لحالو. (الإصدار 43: «لحالو» = الصفحة تغيّرت عالشاشة بلا لمس، مو «مرق وقت من آخر لمسة»:
         // قلّب بسرعة وسكّر والجوال لسا عم يعبّي الصفحات = مكانو هو يلي بينحفظ)
         const it = flow ? rowAtLine() : hflow ? hItemAtLine() : null;
-        if (it && it._pages[0] !== shownSpread[0]) {
+        if (hflow && hGuarded(it)) dbg('SYNC-GUARD', it ? it._pages[0] : '-', 'kept', shownSpread[0]);
+        else if (it && it._pages[0] !== shownSpread[0]) {
             if (movedByUser(it)) (flow ? flowPageChanged : hPageChanged)(it);
             else dbg('SYNC-SKIP', it._pages[0], 'kept', shownSpread[0]);
         }
@@ -1359,7 +1388,7 @@ const Reader = (() => {
         if (dir > 0 ? live[0] >= target : live[live.length - 1] <= target) return;
         goTo(target, dir > 0);
     }
-    const liveSpread = () => { const r = flow ? rowAtLine() : hflow ? hItemAtLine() : null; return r ? r._pages : shownSpread; };
+    const liveSpread = () => { const r = flow ? rowAtLine() : hflow ? hHere() : null; return r ? r._pages : shownSpread; }; // (الإصدار 44: hHere، شوف hGuard)
     // الأوقات من e.timeStamp (وقت اللمس الحقيقي) مو من وقت تنفيذنا، لأنو الجوال البطيء بيأخّر تنفيذ المستمع فبتطلع السحبة سريعة غلط
     function swipeFlip(e) {
         const s = sw; sw = null;
@@ -1381,7 +1410,7 @@ const Reader = (() => {
         const here = () => (flow ? stage.scrollTop : hflow ? hflow.box.scrollLeft : 0);
         const goal = () => {
             if (flow) { const r = rowOf(target); return r ? rowTop(r) : null; }
-            const it = hItemOf(target); return it ? hflow.box.scrollLeft + it.getBoundingClientRect().left - hflow.box.getBoundingClientRect().left : null;
+            const it = hItemOf(target); return it ? hLeftOf(it) : null;
         };
         const p0 = here(), g0 = goal();
         if (g0 == null) return;
