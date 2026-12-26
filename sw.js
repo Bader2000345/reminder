@@ -15,7 +15,7 @@ const ADHKAR = (typeof GENERAL_ADHKAR_LIST !== 'undefined' && GENERAL_ADHKAR_LIS
     'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'
 ];
 // ← عند كل تحديث: زد هذا الرقم (مع APP_BUILD في assets/js/updates.js و build في version.json)
-const CACHE = 'mudhakkir-v59';
+const CACHE = 'mudhakkir-v60';
 const DATA = 'mudhakkir-data'; // إعدادات التذكير والنسخة المعتمدة (لا تُحذف عند التحديث)
 // ملفات التطبيق التي تُخزَّن (أضف أي ملف جديد هنا)
 const CSS_FILES = ['01-base', '02-reader-and-palette', '03-home-and-wird', '04-brand-and-effects', '05-viewer-reminders-picker', '06-immersive-and-mobile', '07-design', '08-quran-tools', '09-assistant', '10-atmosphere', '11-refresh', '12-pages', '13-mushaf-and-motion', '14-performance', '15-look', '16-layout', '17-mushaf', '19-feedback', '20-cards', '21-new-look', '22-recite-video', '23-glass'].map(n => `./assets/css/${n}.css`);
@@ -23,7 +23,7 @@ const JS_FILES = ['preload-theme', 'i18n', 'knowledge', 'core', 'adhkar-viewer',
 // محتوى «شاشة مُذكّر» (نفس محتوى الأدوات برّا التطبيق): بيتخزّن متل ملفات التطبيق حتى تشتغل الشاشة بلا نت
 const DATA_FILES = ['./assets/data/widget-content.json'];
 const CORE = ['./', './index.html', './general-adhkar.js', './adhkar-data.js', './situations-adhkar.js', './manifest.json', ...CSS_FILES, ...JS_FILES, ...DATA_FILES,
-    './assets/img/icon-192.png', './assets/img/favicon-64.png', './assets/img/badge-96.png'];
+    './assets/img/icon-192.png', './assets/img/logo-64.png', './assets/img/badge-96.png'];
 // BADGE (الإصدار 31): أيقونة شريط الحالة بأندرويد لازم تكون بيضا على شفاف، لأنو أندرويد بيرسمها بلون واحد من الشفافية بس.
 // قبل كانت favicon-64.png الملوّنة، فكانت تطلع مربّع (شكوى من أندرويد 10).
 const ICON = './assets/img/icon-192.png', BADGE = './assets/img/badge-96.png';
@@ -98,10 +98,11 @@ self.addEventListener('fetch', event => {
     // صفحات الأدوات برّا التطبيق (widget/: خلفية اللابتوب، لوحة التلفزيون، كود الآيفون) من الشبكة دايمًا،
     // وإلا كان التنقّل إلها بيرجع الصفحة الرئيسية المحفوظة
     if (url.pathname.includes('/widget/')) return;
-    // ملف تعريف التطبيق (الاسم والأيقونة) من النت أول: هيك الأيقونة الجديدة بتوصل للتطبيق المثبّت بلا ما يكبس «تحديث»
-    if (req.destination === 'manifest') {
+    // ملف تعريف التطبيق وأيقوناتو من النت أول: هيك الشعار الجديد بيوصل بلا ما حدا يكبس «تحديث» (وبلا نت من المخزن)
+    if (req.destination === 'manifest' || url.pathname.includes('/assets/img/')) {
         event.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r; return r; })
-            .catch(async () => (await caches.match(req, { ignoreSearch: true })) || Response.error()));
+            .catch(async () => (await (await caches.open(CACHE)).match(req, { ignoreSearch: true }))
+                || (await caches.match(req, { ignoreSearch: true })) || Response.error()));
         return;
     }
     const isApp = req.mode === 'navigate' || ['script', 'style', 'image', 'manifest', 'font'].includes(req.destination) || url.pathname.includes('/assets/data/');
