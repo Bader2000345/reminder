@@ -1,7 +1,8 @@
 /* =====================================================================
  * مُذكّر — feedback.js  (الإصدار 20، معرض 9)
  * «ملاحظات وشكاوي» (ل1): نوع الرسالة والنجوم والكتابة، ومعها نسخة التطبيق ونوع الجهاز بس (بلا اسم ولا رقم).
- *   رسائلك والردود تحت النموذج. الجهاز بيتعرّف برمز عشوائي (mudhakkir-fb-id) بيتولد أول ما تبعت.
+ *   «رسايلي» تحت النموذج: كل رسالة محادثة عادية بينك وبين فريق مُذكّر، بتفتح لحالها وفيك ترد فيها (بدها السيرفر الجديد:
+ *   chat: true. السيرفر القديم = قراءة بس، بلا مكان كتابة). الجهاز بيتعرّف برمز عشوائي (mudhakkir-fb-id) بيتولد أول ما تبعت.
  * ر2 «وصلك رد»: بطاقة بأول الرئيسية + نقطة على «الإعدادات» بالشريط + «جديد» جنب «ملاحظات وشكاوي».
  * ع1 إعلان من فريق مُذكّر: بطاقة بأول الرئيسية بتضل لحد ما تسكّرها أو تخلص مدتها.
  * الرسائل بتوصل لتطبيق الفريق (bader2000345.github.io/mudhakkir-dev، الإصدار 29)، ومن هونيك بيردّوا.
@@ -10,6 +11,8 @@
 const Feedback = (() => {
     const $ = id => document.getElementById(id);
     const KEY_ID = 'mudhakkir-fb-id', KEY_MINE = 'mudhakkir-fb-mine', KEY_SEEN = 'mudhakkir-fb-seen', KEY_SYNC = 'mudhakkir-fb-sync', KEY_DRAFT = 'mudhakkir-fb-draft';
+    // KEY_SEEN: وقت قديم (لحد الإصدار 44) لكل الردود سوا، بيضل كبداية. KEY_SEENT: لكل محادثة لحالها { رقم: وقت آخر رد انشاف }
+    const KEY_SEENT = 'mudhakkir-fb-seen-map', KEY_CHAT = 'mudhakkir-fb-chat', KEY_RDRAFT = 'mudhakkir-fb-reply-draft';
     const KEY_ANN = 'mudhakkir-ann', KEY_ANN_OFF = 'mudhakkir-ann-dismissed';
     const TYPES = { complaint: 'شكوى', idea: 'اقتراح', bug: 'خطأ بالتطبيق', thanks: 'شكر' };
     const ICON_FB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H10l-5 4v-4H4z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>';
@@ -185,7 +188,8 @@ const Feedback = (() => {
             if (!res.ok || !data || !data.ok) throw new Error('send');
             dropAtt('image'); dropAtt('video');
             const mine = read(KEY_MINE, []);
-            mine.unshift({ id: data.id, type, stars, text, at: data.at || Date.now(), reply: '', replyAt: 0, media: kinds });
+            mine.unshift({ id: data.id, type, stars, text, at: data.at || Date.now(), reply: '', replyAt: 0, media: kinds, thread: [], l: Date.now() });
+            write(KEY_CHAT, data.chat === true);
             write(KEY_MINE, mine.slice(0, 30));
             $('fb-text').value = '';
             try { localStorage.removeItem(KEY_DRAFT); } catch (err) {}
@@ -202,38 +206,178 @@ const Feedback = (() => {
         }
     }
 
-    // ---------- رسائلك والردود ----------
-    const latestReply = () => read(KEY_MINE, []).reduce((t, m) => Math.max(t, Number(m.replyAt) || 0), 0);
-    const hasNew = () => latestReply() > read(KEY_SEEN, 0);
+    // ---------- «رسايلي»: كل رسالة محادثة ----------
+    // سطر المحادثة { id, w: 'u' أنا | 't' الفريق, t: النص, at }. رسالة من سيرفر قديم (رد واحد بلا thread) بتطلع محادثة كمان
+    const thread = m => (Array.isArray(m.thread) ? m.thread : m.reply ? [{ id: 'r0', w: 't', t: m.reply, at: m.replyAt || 0 }] : []);
+    const lastTeam = m => thread(m).reduce((t, x) => (x.w === 't' ? Math.max(t, Number(x.at) || 0) : t), 0);
+    const lastAt = m => thread(m).reduce((t, x) => Math.max(t, Number(x.at) || 0), Number(m.at) || 0);
+    const isNew = m => lastTeam(m) > Math.max(read(KEY_SEEN, 0), read(KEY_SEENT, {})[m.id] || 0);
+    const unread = () => read(KEY_MINE, []).filter(isNew).sort((a, b) => lastTeam(b) - lastTeam(a));
+    const attText = m => (Array.isArray(m.media) && m.media.length ? m.media.map(k => (k === 'video' ? 'فيديو' : 'صورة')).join(' و') : '');
     function renderMine() {
-        const mine = read(KEY_MINE, []), box = $('fb-mine');
+        const mine = read(KEY_MINE, []).sort((a, b) => lastAt(b) - lastAt(a)), box = $('fb-mine');
         if (!box) return;
-        const seen = read(KEY_SEEN, 0);
         $('fb-mine-title').hidden = !mine.length;
-        box.innerHTML = mine.map(m => `<article class="fb-msg${m.replyAt > seen ? ' is-new' : ''}" data-id="${esc(m.id)}">
-            <div class="fb-msg-h">${tagHTML(m.type)}${starsHTML(m.stars)}<time>${when(m.at)}</time></div>
-            <p>${esc(m.text)}</p>
-            ${Array.isArray(m.media) && m.media.length ? `<small class="fb-msg-att">📎 ${m.media.map(k => (k === 'video' ? 'فيديو' : 'صورة')).join(' و')}</small>` : ''}
-            ${m.reply ? `<div class="fb-reply"><b>ردّ فريق مُذكّر</b><p>${esc(m.reply)}</p></div>` : '<small class="fb-wait">لسا ما في رد</small>'}
-        </article>`).join('');
+        box.innerHTML = mine.map(m => {
+            const last = thread(m).slice(-1)[0], fresh = isNew(m);
+            return `<button type="button" class="fb-row${fresh ? ' is-new' : ''}" data-id="${esc(m.id)}">
+                <span class="fb-row-h">${tagHTML(m.type)}${starsHTML(m.stars)}<time>${when(lastAt(m))}</time></span>
+                <span class="fb-row-t" data-no-i18n dir="auto">${esc(m.text.slice(0, 160))}</span>
+                <span class="fb-row-l">${last ? `<b>${last.w === 't' ? 'فريق مُذكّر' : 'إنت'}</b><span data-no-i18n dir="auto">${esc(String(last.t).slice(0, 120))}</span>` : '<span>لسا ما في رد</span>'}${fresh ? '<i class="fb-pill">رد جديد</i>' : ''}</span>
+            </button>`;
+        }).join('');
     }
-    async function syncMine(force = false) {
+    // يلي انبعت هلّق ولسا ما ظهر بجواب السيرفر (التخزين بياخد لحظات): بيضل 10 دقايق
+    const young = x => x.l && Date.now() - x.l < 600e3;
+    function mergeItem(m) {
+        const old = read(KEY_MINE, []).find(x => x.id === m.id);
+        if (!old || !Array.isArray(m.thread)) return m;
+        const extra = thread(old).filter(x => young(x) && !m.thread.some(y => y.id === x.id));
+        return extra.length ? { ...m, thread: [...m.thread, ...extra].sort((a, b) => a.at - b.at) } : m;
+    }
+    async function askMine(one = '') {
         const id = fid();
         if (!id || !server() || !navigator.onLine) return;
-        if (!force && Date.now() - read(KEY_SYNC, 0) < 30 * 60e3) return;
         try {
-            const res = await fetch(server() + '/feedback/mine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fid: id }) });
+            const res = await fetch(server() + '/feedback/mine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(one ? { fid: id, id: one } : { fid: id }) });
             const data = res.ok ? await res.json() : null;
             if (!data || !Array.isArray(data.items)) return;
-            write(KEY_MINE, data.items.slice(0, 30));
-            write(KEY_SYNC, Date.now());
-            renderMine(); paintNotice();
+            const old = read(KEY_MINE, []);
+            write(KEY_CHAT, data.chat === true);
+            if (one) {
+                const m = data.items.find(x => x.id === one);
+                if (m) write(KEY_MINE, old.map(x => (x.id === one ? mergeItem(m) : x)));
+            } else {
+                const fresh = old.filter(x => young(x) && !data.items.some(y => y.id === x.id));
+                write(KEY_MINE, [...fresh, ...data.items.map(mergeItem)].slice(0, 30));
+                write(KEY_SYNC, Date.now());
+            }
+            renderMine(); paintChat(); paintNotice();
         } catch (e) {}
     }
-    function markSeen() {
-        const t = latestReply();
-        if (t > read(KEY_SEEN, 0)) write(KEY_SEEN, t);
-        paintNotice();
+    async function syncMine(force = false) {
+        if (!force && Date.now() - read(KEY_SYNC, 0) < 30 * 60e3) return;
+        return askMine();
+    }
+    function markSeen(m) {
+        const t = lastTeam(m), all = read(KEY_SEENT, {});
+        if (t <= (all[m.id] || 0)) return;
+        const ids = new Set(read(KEY_MINE, []).map(x => x.id));
+        write(KEY_SEENT, Object.fromEntries(Object.entries({ ...all, [m.id]: t }).filter(([k]) => ids.has(k))));
+        renderMine(); paintNotice();
+    }
+
+    // ---------- المحادثة المفتوحة: شاشة كاملة وفقاعات عادية ----------
+    // زر الرجوع بالجوال بيسكّرها (خطوة بالسجل: fbThread). النصوص كلها من esc()
+    let chat = null, chatId = '', chatSig = '', chatTimer = 0, chatFrom = null, replying = false, pending = null;
+    const chatItem = () => read(KEY_MINE, []).find(m => m.id === chatId);
+    const tl = s => (typeof I18n !== 'undefined' ? I18n.t(s) : s); // خانة الكتابة ما بيترجمها المراقب
+    function buildChat() {
+        chat = document.createElement('section');
+        chat.className = 'fb-chat'; chat.id = 'fb-chat'; chat.hidden = true;
+        chat.setAttribute('role', 'dialog'); chat.setAttribute('aria-modal', 'true'); chat.setAttribute('aria-labelledby', 'fb-chat-t');
+        chat.innerHTML = `<header class="fb-chat-h"><button type="button" class="fb-chat-x" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+                <div><h2 id="fb-chat-t" tabindex="-1"></h2><small>محادثة مع فريق مُذكّر</small></div></header>
+            <div class="fb-chat-log" role="log" tabindex="0" aria-label="المحادثة"></div>
+            <div class="fb-chat-f"><p class="fb-error" role="alert" hidden></p>
+                <form class="fb-chat-c"><textarea rows="1" maxlength="1500"></textarea><button type="submit" disabled>إرسال</button></form>
+                <p class="fb-note">إذا عندك شي جديد، ابعتو برسالة جديدة.</p></div>`;
+        document.body.append(chat);
+        const ta = chat.querySelector('textarea');
+        ta.placeholder = tl('اكتب ردّك…'); ta.setAttribute('aria-label', tl('ردّك'));
+        chat.querySelector('.fb-chat-x').addEventListener('click', () => closeChat());
+        chat.querySelector('form').addEventListener('submit', sendReply);
+        ta.addEventListener('input', () => { write(KEY_RDRAFT, { id: chatId, text: ta.value }); chatError(''); growReply(); });
+        ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover) and (pointer:fine)').matches) { e.preventDefault(); sendReply(e); } });
+        chat.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { e.stopPropagation(); closeChat(); return; }
+            if (e.key !== 'Tab') return;
+            const f = [...chat.querySelectorAll('button, textarea, [tabindex="0"]')].filter(x => !x.disabled && x.offsetParent !== null), a = document.activeElement;
+            if (e.shiftKey ? a === f[0] || !f.includes(a) : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+        });
+    }
+    function growReply() {
+        const ta = chat.querySelector('textarea');
+        ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight + 2) + 'px';
+        chat.querySelector('.fb-chat-c button').disabled = replying || !ta.value.trim();
+    }
+    function chatError(text) { const p = chat.querySelector('.fb-error'); p.textContent = text; p.hidden = !text; }
+    // الكيبورد بيغطّي أسفل الشاشة بالجوال: المحادثة بتاخد المساحة الظاهرة بس
+    function fitChat() {
+        const v = window.visualViewport;
+        if (!chat || chat.hidden || !v) return;
+        const log = chat.querySelector('.fb-chat-log'), end = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+        chat.style.top = Math.round(v.offsetTop) + 'px'; chat.style.height = Math.round(v.height) + 'px';
+        if (end) log.scrollTop = log.scrollHeight;
+    }
+    const bubble = (w, text, at, extra = '') => `<div class="fb-b is-${w === 't' ? 't' : 'u'}"><p data-no-i18n dir="auto">${esc(text)}</p>${extra}<small>${w === 't' ? '<b>فريق مُذكّر</b>' : ''}<time>${when(at)}</time></small></div>`;
+    function paintChat(toEnd = false) {
+        const m = chat && !chat.hidden && chatItem();
+        if (!m) return;
+        const log = chat.querySelector('.fb-chat-log'), list = thread(m), can = read(KEY_CHAT, false) === true;
+        chat.querySelector('.fb-chat-c').hidden = !can;
+        chat.querySelector('.fb-note').hidden = can;
+        const html = bubble('u', m.text, m.at, attText(m) ? `<small class="fb-b-att">📎 <span>${attText(m)}</span></small>` : '')
+            + list.map(x => bubble(x.w, x.t, x.at)).join('') + (list.length ? '' : '<p class="fb-chat-wait">وصلت رسالتك. لما يرد الفريق بيطلع الرد هون.</p>');
+        if (html !== chatSig) {
+            const end = toEnd || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+            log.innerHTML = html; chatSig = html;
+            if (end) log.scrollTop = log.scrollHeight;
+        }
+        if (document.visibilityState === 'visible') markSeen(m);
+    }
+    function openChat(id) {
+        if (!read(KEY_MINE, []).some(m => m.id === id)) return;
+        if (!chat) buildChat();
+        if (chatId) return;
+        chatId = id; chatSig = ''; chatFrom = document.activeElement;
+        const m = chatItem(), d = read(KEY_RDRAFT, null), ta = chat.querySelector('textarea');
+        chat.querySelector('h2').textContent = TYPES[m.type] || 'ملاحظتك';
+        ta.value = d && d.id === id ? String(d.text || '') : '';
+        chat.hidden = false; document.documentElement.classList.add('fb-chat-open');
+        chatError(''); growReply(); paintChat(true); fitChat();
+        chat.querySelector('h2').focus({ preventScroll: true });
+        try { history.pushState({ ...(history.state || {}), fbThread: id }, ''); } catch (e) {}
+        askMine(id);
+        clearInterval(chatTimer);
+        chatTimer = setInterval(() => { if (document.visibilityState === 'visible') askMine(chatId); }, 30000);
+    }
+    function closeChat(fromPop = false) {
+        if (!chatId) return;
+        clearInterval(chatTimer);
+        chatId = ''; chat.hidden = true; document.documentElement.classList.remove('fb-chat-open');
+        const back = chatFrom && chatFrom.dataset && chatFrom.dataset.id; // القائمة انرسمت من جديد: منرجع لنفس السطر
+        ([...document.querySelectorAll('#fb-mine .fb-row')].find(b => b.dataset.id === back) || chatFrom)?.focus?.({ preventScroll: true });
+        if (!fromPop) { try { if (history.state && history.state.fbThread) history.back(); } catch (e) {} }
+    }
+    async function sendReply(e) {
+        e.preventDefault();
+        const ta = chat.querySelector('textarea'), text = ta.value.trim(), id = chatId, btn = chat.querySelector('.fb-chat-c button');
+        if (replying || !text || !id) return;
+        if (!navigator.onLine) return chatError('ما في نت هلّق. ردّك بيضل مكتوب هون، ابعتو لما يرجع النت.');
+        // نفس الرقم لنفس الرد: إذا انقطع النت قبل ما يوصل الجواب، الإعادة ما بتكرّرو
+        if (!pending || pending.id !== id || pending.text !== text) pending = { id, text, cid: [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('') };
+        const cid = pending.cid;
+        replying = true; chatError(''); btn.disabled = true; btn.textContent = 'جارٍ الإرسال…'; ta.readOnly = true;
+        let err = '';
+        try {
+            const res = await fetch(server() + '/feedback/reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fid: fid(), id, text, cid }) });
+            const data = await res.json().catch(() => null);
+            if (res.ok && data && data.ok) {
+                const row = { id: data.id || cid, w: 'u', t: text, at: data.at || Date.now(), l: Date.now() };
+                write(KEY_MINE, read(KEY_MINE, []).map(m => (m.id === id && !thread(m).some(x => x.id === row.id) ? { ...m, thread: [...thread(m), row] } : m)));
+                pending = null;
+                try { localStorage.removeItem(KEY_RDRAFT); } catch (e2) {}
+                if (chatId === id) ta.value = '';
+                renderMine();
+            } else {
+                err = res.status === 429 ? 'بعتت رسائل كتير اليوم. جرّب بكرا إن شاء الله.' : res.status === 409 ? 'هالمحادثة صارت طويلة كتير. ابعت رسالة جديدة.'
+                    : res.status === 404 ? 'هالمحادثة ما عادت موجودة. ابعت رسالة جديدة.' : 'ما قدرنا نبعت الرد. تأكد من النت وجرّب مرة تانية.';
+            }
+        } catch (e2) { err = 'ما قدرنا نبعت الرد. تأكد من النت وجرّب مرة تانية.'; }
+        replying = false; ta.readOnly = false; btn.textContent = 'إرسال';
+        if (chatId === id) chatError(err);
+        growReply(); paintChat(!err);
     }
 
     // ---------- ر2 «وصلك رد» + ع1 الإعلان ----------
@@ -258,9 +402,9 @@ const Feedback = (() => {
         const box = $('home-notes');
         if (!box) return;
         const cards = [];
-        if (hasNew()) {
-            const m = read(KEY_MINE, []).filter(x => x.replyAt).sort((a, b) => b.replyAt - a.replyAt)[0];
-            cards.push(`<button type="button" class="hn-card hn-reply" data-hn="reply"><span class="hn-ic" aria-hidden="true">${ICON_FB}</span><span class="hn-body"><b>وصلك رد على ملاحظتك</b><small>من فريق مُذكّر · ${when(m.replyAt)}</small></span><span class="hn-go" aria-hidden="true">${ICON_GO}</span></button>`);
+        const m = unread()[0];
+        if (m) {
+            cards.push(`<button type="button" class="hn-card hn-reply" data-hn="reply"><span class="hn-ic" aria-hidden="true">${ICON_FB}</span><span class="hn-body"><b>وصلك رد على ملاحظتك</b><small>من فريق مُذكّر · ${when(lastTeam(m))}</small></span><span class="hn-go" aria-hidden="true">${ICON_GO}</span></button>`);
         }
         const a = liveAnnouncement();
         if (a) cards.push(`<article class="hn-card hn-ann"><button type="button" class="hn-x" data-hn="dismiss" data-id="${esc(a.id)}" aria-label="إخفاء الإعلان">×</button><small>من فريق مُذكّر</small><b>${esc(a.title)}</b><p>${esc(a.text)}</p></article>`);
@@ -268,7 +412,7 @@ const Feedback = (() => {
         box.hidden = !cards.length;
     }
     function paintNotice() {
-        const fresh = hasNew();
+        const fresh = unread().length > 0;
         const pill = $('fb-setting-new');
         if (pill) pill.hidden = !fresh;
         // الإصدار 35: «ملاحظات وشكاوي» إلها رابط بالقائمة، والنقطة كمان على زر القائمة ☰ حتى تنشاف والقائمة مسكّرة
@@ -292,10 +436,8 @@ const Feedback = (() => {
             return;
         }
         navigateTo('feedback');
-        setTimeout(() => {
-            const card = document.querySelector('#fb-mine .fb-msg.is-new');
-            card?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        }, 350);
+        const m = unread()[0];
+        if (m) openChat(m.id);
     }
 
     // ---------- عدد المستخدمين (الإصدار 22، والإصدار 27: مثبّت أو من الموقع، ونوع الجهاز، والمنطقة) ----------
@@ -326,7 +468,6 @@ const Feedback = (() => {
     function onShow() {
         renderMine();
         syncMine(true);
-        setTimeout(markSeen, 1200); // بعد ما يشوف الردود الجديدة مميّزة
     }
     function init() {
         const form = $('fb-form');
@@ -348,16 +489,23 @@ const Feedback = (() => {
             if (!$('fb-error').hidden) showError('');
         });
         $('home-notes')?.addEventListener('click', onHomeClick);
+        $('fb-mine-title').textContent = 'رسايلي';
+        $('fb-mine').addEventListener('click', e => { const b = e.target.closest('.fb-row'); if (b) openChat(b.dataset.id); });
+        // تحديث الصفحة والمحادثة مفتوحة بيترك علامتها بالسجل: منشيلها حتى يضل زر الرجوع يسكّر المحادثة الجاية
+        try { if (history.state && history.state.fbThread) { const { fbThread, ...rest } = history.state; history.replaceState(rest, ''); } } catch (e) {}
+        addEventListener('popstate', () => { if (chatId && !(history.state && history.state.fbThread)) closeChat(true); });
+        if (window.visualViewport) { visualViewport.addEventListener('resize', fitChat); visualViewport.addEventListener('scroll', fitChat); }
         const page = $('page-feedback');
         new MutationObserver(() => {
             const open = page.classList.contains('active-page');
             if (open && !wasOpen) onShow();
+            if (!open && chatId) closeChat();
             wasOpen = open;
         }).observe(page, { attributes: true, attributeFilter: ['class'] });
         renderMine();
         paintNotice();
         setTimeout(() => { syncMine(); syncAnnouncement(); hello(); }, 4000);
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncMine(); syncAnnouncement(); } });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (chatId) askMine(chatId); syncMine(); syncAnnouncement(); } });
         addEventListener('online', () => { syncMine(); syncAnnouncement(); });
     }
     return { init, when, esc, ar, TYPES, starsHTML, tagHTML, deviceInfo, syncAnnouncement, renderHome };

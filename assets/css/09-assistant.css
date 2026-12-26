@@ -28,7 +28,6 @@ body.dark-mode .ask-panel { box-shadow:0 30px 70px rgba(0,0,0,.55); }
 .ask-id { flex:1; min-width:0; display:flex; align-items:center; gap:10px; }
 .ask-id h2 { margin:0; font-size:16.5px; font-weight:700; }
 .ask-id small { display:block; color:var(--muted); font-size:11.5px; }
-.ask-avatar { width:30px !important; flex:none; }
 .ask-icon-btn { width:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:13px; background:var(--surface-2); color:var(--ink); transition:transform .2s var(--spring); }
 .ask-icon-btn svg { width:20px; height:20px; }
 .ask-icon-btn:active { transform:scale(.92); }
@@ -112,7 +111,6 @@ body.dark-mode .ask-panel { box-shadow:0 30px 70px rgba(0,0,0,.55); }
 
 /* ----- شاشة البداية ----- */
 .ask-welcome { margin:auto 0; text-align:center; padding:12px 6px 4px; }
-.ask-welcome-mark { width:60px !important; margin:0 auto 10px; }
 .ask-welcome h3 { margin:0 0 6px; font-size:20px; }
 .ask-welcome p { margin:0 auto 16px; max-width:330px; color:var(--muted); font-size:14px; line-height:1.85; }
 .ask-suggest { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }

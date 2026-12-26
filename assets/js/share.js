@@ -10,7 +10,7 @@ const Share = (() => {
     const fmt = n => Number(n).toLocaleString('ar-EG-u-nu-latn');
     const W = 1080, H = 1350;
     const SAMPLE = 'مذكر القرآن الكريم الورد 0123456789';
-    let kind = 'wird', blob = null, previewUrl = '', renderId = 0, logoImage = null, ayahData = null;
+    let kind = 'wird', blob = null, previewUrl = '', renderId = 0, ayahData = null;
 
     // الإصدار 28 (English): نص المشاركة والصورة بالإنجليزي إذا اللغة إنجليزي (الصورة canvas، فما بتوصلها ترجمة الصفحة).
     // en: ترجمة صريحة للكلمات يلي إلها معنى غير بمكان تاني («آية اليوم» هون = كم آية قريت اليوم)
@@ -51,17 +51,8 @@ const Share = (() => {
     async function loadFonts() {
         if (!document.fonts || !document.fonts.load) return;
         try {
-            await Promise.all(['700 40px "Readex Pro"', '500 40px "Readex Pro"', '400 40px Amiri'].map(f => document.fonts.load(f, SAMPLE)));
+            await Promise.all(['700 40px "IBM Plex Sans Arabic"', '500 40px "IBM Plex Sans Arabic"', '400 40px Amiri'].map(f => document.fonts.load(f, SAMPLE)));
         } catch (e) { /* نستخدم الخط الاحتياطي */ }
-    }
-    function getLogo() {
-        if (logoImage) return Promise.resolve(logoImage);
-        return new Promise(resolve => {
-            const img = new Image();
-            img.onload = () => { logoImage = img; resolve(img); };
-            img.onerror = () => resolve(null);
-            img.src = 'assets/img/logo-light.webp';
-        });
     }
     function roundRect(g, x, y, w, h, r) {
         g.beginPath();
@@ -105,7 +96,6 @@ const Share = (() => {
     }
     async function drawCard(k, d) {
         await loadFonts();
-        const logo = await getLogo();
         const c = document.createElement('canvas');
         c.width = W; c.height = H;
         const g = c.getContext('2d');
@@ -120,13 +110,14 @@ const Share = (() => {
         roundRect(g, 38, 38, W - 76, H - 76, 36); g.lineWidth = 3; g.strokeStyle = 'rgba(168,132,58,.55)'; g.stroke();
         roundRect(g, 54, 54, W - 108, H - 108, 28); g.lineWidth = 1.5; g.strokeStyle = 'rgba(168,132,58,.28)'; g.stroke();
 
-        if (logo) { const lh = 270, lw = lh * logo.width / logo.height; g.drawImage(logo, (W - lw) / 2, 84, lw, lh); }
-        g.fillStyle = '#a8843a'; g.font = '500 32px "Readex Pro", sans-serif';
+        g.fillStyle = '#1f5444'; g.font = '700 140px "IBM Plex Sans Arabic", sans-serif';
+        g.fillText('مُذكّر', W / 2, 290);
+        g.fillStyle = '#a8843a'; g.font = '500 32px "IBM Plex Sans Arabic", sans-serif';
         g.fillText(T('تطبيق القرآن والأذكار'), W / 2, 392);
 
-        g.fillStyle = '#1f5444'; g.font = '700 66px "Readex Pro", sans-serif';
+        g.fillStyle = '#1f5444'; g.font = '700 66px "IBM Plex Sans Arabic", sans-serif';
         g.fillText(content.title, W / 2, 490);
-        g.fillStyle = '#5d6b62'; g.font = '500 36px "Readex Pro", sans-serif';
+        g.fillStyle = '#5d6b62'; g.font = '500 36px "IBM Plex Sans Arabic", sans-serif';
         let y = 548;
         for (const text of content.sub) for (const line of wrapLines(g, text, W - 240).slice(0, 2)) { g.fillText(line, W / 2, y); y += 48; }
 
@@ -138,9 +129,9 @@ const Share = (() => {
             grad.addColorStop(0, '#2e7660'); grad.addColorStop(1, '#a8843a');
             g.strokeStyle = grad; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 - Math.PI * 2 * frac, true); g.stroke();
         }
-        g.fillStyle = '#1f5444'; g.font = '700 92px "Readex Pro", sans-serif';
+        g.fillStyle = '#1f5444'; g.font = '700 92px "IBM Plex Sans Arabic", sans-serif';
         g.fillText(`${fmt(Math.round(content.ring))}${T('٪', '%')}`, cx, cy + 22);
-        g.fillStyle = '#6b7269'; g.font = '500 30px "Readex Pro", sans-serif';
+        g.fillStyle = '#6b7269'; g.font = '500 30px "IBM Plex Sans Arabic", sans-serif';
         g.fillText(content.ringLabel, cx, cy + 72);
 
         const bw = 280, gap = 24, bx = (W - (bw * 3 + gap * 2)) / 2, by = 1030;
@@ -148,8 +139,8 @@ const Share = (() => {
             const x = bx + i * (bw + gap);
             roundRect(g, x, by, bw, 150, 24); g.fillStyle = 'rgba(255,255,255,.72)'; g.fill();
             g.lineWidth = 1.5; g.strokeStyle = 'rgba(168,132,58,.4)'; g.stroke();
-            g.fillStyle = '#1f5444'; g.font = '700 50px "Readex Pro", sans-serif'; g.fillText(value, x + bw / 2, by + 70);
-            g.fillStyle = '#6b7269'; g.font = '500 26px "Readex Pro", sans-serif'; g.fillText(label, x + bw / 2, by + 114);
+            g.fillStyle = '#1f5444'; g.font = '700 50px "IBM Plex Sans Arabic", sans-serif'; g.fillText(value, x + bw / 2, by + 70);
+            g.fillStyle = '#6b7269'; g.font = '500 26px "IBM Plex Sans Arabic", sans-serif'; g.fillText(label, x + bw / 2, by + 114);
         });
 
         g.fillStyle = '#5d6b62'; g.font = '400 36px Amiri, serif';
@@ -160,7 +151,6 @@ const Share = (() => {
     async function drawAyah(d) {
         await loadFonts();
         try { await document.fonts?.load?.('400 60px "Amiri Quran"', d.text + QuranData.endMark(d.a)); } catch (e) {}
-        const logo = await getLogo();
         const c = document.createElement('canvas');
         c.width = W; c.height = H;
         const g = c.getContext('2d');
@@ -199,12 +189,11 @@ const Share = (() => {
         const lh = size * 2.05, startY = top + ((bottom - top) - lines.length * lh) / 2 + size * 1.25;
         g.fillStyle = INK;
         lines.forEach((ln, i) => g.fillText(ln, W / 2, startY + i * lh));
-        // التذييل: المرجع والشعار
-        g.fillStyle = '#6b6455'; g.font = '500 32px "Readex Pro", sans-serif';
+        // التذييل: المرجع واسم التطبيق
+        g.fillStyle = '#6b6455'; g.font = '500 32px "IBM Plex Sans Arabic", sans-serif';
         g.fillText(`${surahName(d.s)} · الآية ${fmt(d.a)}`, W / 2, fy + fh - 178);
         g.strokeStyle = 'rgba(169,132,63,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2 - 160, fy + fh - 148); g.lineTo(W / 2 + 160, fy + fh - 148); g.stroke();
-        if (logo) { const lh2 = 74, lw = lh2 * logo.width / logo.height; g.drawImage(logo, (W - lw) / 2, fy + fh - 136, lw, lh2); }
-        else { g.fillStyle = '#1f5444'; g.font = '700 40px "Readex Pro", sans-serif'; g.fillText('مُذكّر', W / 2, fy + fh - 84); }
+        g.fillStyle = '#1f5444'; g.font = '700 40px "IBM Plex Sans Arabic", sans-serif'; g.fillText('مُذكّر', W / 2, fy + fh - 84);
         return c;
     }
     const toBlob = canvas => new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('toBlob'))), 'image/png'));

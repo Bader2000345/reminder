@@ -1,6 +1,6 @@
 /* =====================================================================
  * مُذكّر — motion.js
- * الحركة: ظهور عناصر القوائم، وميل الشعار بالفأرة.
+ * الحركة: ظهور عناصر القوائم.
  * يُحمَّل بالترتيب من index.html؛ الأجزاء تتشارك المتغيرات العامة فيما بينها.
  * ===================================================================== */
 
@@ -21,7 +21,6 @@ const Motion = (() => {
         // الإصدار 39: بلا ظهور تدريجي لعناصر القوائم (كان يرجع يشتغل بعد البحث أو الكبس ← «ريستارت للبطاقات»)
         const REVEAL_ON = false;
         if (REVEAL_ON && !reduce.matches && 'IntersectionObserver' in window) revealInit();
-        logoTilt();
     }
     function revealInit() {
         io = new IntersectionObserver(entries => entries.forEach(en => {
@@ -38,18 +37,6 @@ const Motion = (() => {
             if (n.matches(REVEAL)) { if (n.parentElement) observe(n.parentElement); } else observe(n);
         })))
             .observe(document.querySelector('.main-content'), { childList: true, subtree: true });
-    }
-    function logoTilt() {
-        if (reduce.matches) return;
-        // الشعار يميل مع المؤشر
-        const logo = document.querySelector('.brand-mark');
-        logo?.addEventListener('pointermove', e => {
-            if (e.pointerType !== 'mouse') return;
-            const r = logo.getBoundingClientRect();
-            logo.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 18).toFixed(1) + 'deg');
-            logo.style.setProperty('--rx', ((.5 - (e.clientY - r.top) / r.height) * 14).toFixed(1) + 'deg');
-        });
-        logo?.addEventListener('pointerleave', () => { logo.style.removeProperty('--ry'); logo.style.removeProperty('--rx'); });
     }
     return { init };
 })();

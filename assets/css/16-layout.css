@@ -52,7 +52,6 @@ body.dark-mode .mash-ray { opacity:.42; }
 .page-header .page-lead { margin:8px auto 0 !important; font-size:13.5px; color:var(--muted); max-width:46ch; text-wrap:balance; }
 
 /* ===================== ر١ الرئيسية ===================== */
-.home-logo { display:none !important; }
 .home-intro { position:relative; flex-direction:column !important; align-items:center !important; text-align:center; gap:6px !important; margin:4px 0 20px !important; }
 .home-intro .eyebrow { display:none; }
 .home-intro h1 b, .home-intro h1 span { color:inherit; }

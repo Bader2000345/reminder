@@ -1,24 +1,11 @@
 /* =====================================================================
  * مُذكّر — 04-brand-and-effects.css
- * الشعار وشاشة البداية، الخلفية ثلاثية الأبعاد، ميل البطاقات، دخول الصفحات، المشاركة، الإشعار العائم (Toast).
+ * اسم التطبيق بالقائمة، الخلفية ثلاثية الأبعاد، ميل البطاقات، دخول الصفحات، المشاركة، الإشعار العائم (Toast).
  * ترتيب الملفات مهم: كل ملف يأتي بعد سابقه ويعدّل عليه (الأخير له الكلمة الأخيرة).
  * ===================================================================== */
 
-/* ===== الشعار الجديد ===== */
-:root {
-  /* المسار نسبةً لهذا الملف (assets/css) */
-  --logo-light: url("../img/logo-light.webp");
-  --logo-dark: url("../img/logo-dark.webp");
-}
-.brand-logo { display:block; width:124px; max-width:100%; aspect-ratio:264/299; background:var(--logo-light) center/contain no-repeat; }
-body.dark-mode .brand-logo { background-image:var(--logo-dark); }
-.brand-mark { display:flex; justify-content:center; width:100%; height:auto; margin:0 0 26px; padding:6px 0; font-size:0; transition:transform .3s ease; }
-.brand-mark:hover { transform:translateY(-2px); }
-.home-logo { display:none; }
-.splash { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; background:var(--cream); pointer-events:none; animation:splashOut .5s ease .75s forwards; }
-.splash .brand-logo { width:min(46vw, 200px); animation:splashLogo .9s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes splashLogo { from { opacity:0; transform:perspective(700px) rotateX(18deg) translateY(14px) scale(.92); } to { opacity:1; transform:none; } }
-@keyframes splashOut { to { opacity:0; visibility:hidden; } }
+/* ===== اسم التطبيق (بلا شعار من 25 كانون الأول) ===== */
+.brand-mark { display:flex; justify-content:center; width:100%; height:auto; margin:0 0 26px; padding:6px 0; }
 
 /* ===== التحية ===== */
 #greeting-word { font-weight:inherit; }
@@ -86,10 +73,9 @@ body.dark-mode .ambient-star { opacity:.16; }
 .toast { position:fixed; inset-inline:16px; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); margin-inline:auto; width:fit-content; max-width:min(92vw, 420px); z-index:300; background:var(--primary-green); color:#fff; padding:11px 18px; border-radius:12px; font-size:13px; text-align:center; box-shadow:var(--lift); opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .25s ease, transform .25s ease; }
 .toast.show { opacity:1; transform:none; }
 
-/* ===== الهاتف: الشعار والمنطقة الآمنة ===== */
+/* ===== الهاتف: المنطقة الآمنة ===== */
 @media (max-width:700px) {
   .brand-mark { display:none; }
-  .home-logo { display:block; width:88px; margin:0 auto 6px; }
   .sidebar { height:calc(65px + env(safe-area-inset-bottom, 0px)); padding-bottom:calc(6px + env(safe-area-inset-bottom, 0px)); }
   .main-content { padding-bottom:calc(90px + env(safe-area-inset-bottom, 0px)); }
   .reader { inset:0 0 calc(65px + env(safe-area-inset-bottom, 0px)); }
@@ -98,8 +84,7 @@ body.dark-mode .ambient-star { opacity:.16; }
   .ambient-star--b { width:260px; height:260px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash { display:none; }
   .ambient-star, .page-view.active-page > *, .progress-track span::after, .khatma-track span::after, .wird-live-track span::after { animation:none !important; }
-  .ambient-inner, .brand-mark { transition:none; transform:none; }
+  .ambient-inner { transition:none; transform:none; }
   .tilt, .tilt:hover { transform:none !important; }
 }

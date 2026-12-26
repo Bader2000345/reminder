@@ -289,7 +289,6 @@ const Assistant = (() => {
     function welcome() {
         const box = el('div', 'ask-welcome');
         box.append(
-            el('div', 'ask-welcome-mark brand-logo'),
             el('h3', '', greeting()),
             el('p', '', 'أنا مُذكّر، معك بأي وقت: ذكر لموقف عم تمرّ فيه، فضل سورة أو دعاء، أو أي شي بالتطبيق. شو ببالك؟')
         );

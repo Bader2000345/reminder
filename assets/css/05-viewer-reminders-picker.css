@@ -5,7 +5,7 @@
  * ===================================================================== */
 
 /* ===================================================== */
-/* ===== تحديث ٢: الشعار الجديد، الألوان، الحركة ===== */
+/* ===== تحديث ٢: الألوان، الحركة ===== */
 /* ===================================================== */
 [hidden] { display:none !important; }
 
@@ -15,14 +15,6 @@ body { background:
     radial-gradient(900px 520px at -5% 105%, color-mix(in srgb, var(--gold) 11%, transparent), transparent 60%),
     var(--cream); background-attachment:fixed; }
 body.dark-mode { --gold-light:#262113; --line:#2a3b34; --paper:#13201b; --cream:#0c1512; --muted:#a3ada6; }
-
-/* الشعار: أبعاد الصورة الجديدة + عمق ثلاثي الأبعاد */
-.brand-logo { aspect-ratio:380/591; width:104px; }
-.brand-mark { perspective:700px; }
-.brand-mark .brand-logo { transform:rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition:transform .35s cubic-bezier(.2,.7,.2,1); filter:drop-shadow(0 10px 16px rgba(31,75,61,.18)); animation:logoFloat 6s ease-in-out infinite; }
-body.dark-mode .brand-mark .brand-logo { filter:drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
-@keyframes logoFloat { 50% { translate:0 -5px; } }
-.splash .brand-logo { width:min(40vw, 180px); }
 
 /* زر تبديل الوضع (مكعّب يدور) */
 .home-tools { display:flex; align-items:center; gap:10px; }
@@ -220,7 +212,6 @@ body.dark-mode .inapp-reminder { background:linear-gradient(145deg, #17342b, #2e
 .iar-actions .ghost-button { margin-top:0; color:#fff; border-color:rgba(255,255,255,.3); }
 
 @media (max-width:700px) {
-  .brand-logo.home-logo { width:76px; }
   .sidebar .logout { display:none; }
   .home-tools { width:100%; }
   .home-tools .home-date { flex:1; }
@@ -238,7 +229,7 @@ body.dark-mode .inapp-reminder { background:linear-gradient(145deg, #17342b, #2e
   .rem-actions .ghost-button, .rem-actions .delete-reminder { flex:1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand-mark .brand-logo, .pk-big i, .inapp-reminder.show .iar-bell svg { animation:none; }
+  .pk-big i, .inapp-reminder.show .iar-bell svg { animation:none; }
   .reveal { opacity:1; }
   .inapp-reminder, .picker-card, .tq-cube { transition:opacity .2s ease; }
   ::view-transition-new(root) { animation:none; }

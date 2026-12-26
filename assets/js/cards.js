@@ -13,10 +13,8 @@ const Cards = (() => {
     const ar = n => Number(n).toLocaleString('ar-EG-u-nu-latn');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KEY_STYLE = 'mudhakkir-card-style', KEY_SIZE = 'mudhakkir-card-size', KEY_MODE = 'mudhakkir-card-mode';
-    // الإصدار 35 (معرض القائمة: ش1): «ريلز» 1080×1920 بمنطقة بعيدة عن أزرار إنستغرام، وتحت الآية شارة مُذكّر (الأيقونة والاسم)
+    // الإصدار 35 (معرض القائمة: ش1): «ريلز» 1080×1920 بمنطقة بعيدة عن أزرار إنستغرام، وتحت الآية شارة مُذكّر (الاسم)
     const SIZES = ['device', 'story', 'reels', 'square'];
-    const BADGE = new Image(); BADGE.decoding = 'async'; BADGE.src = 'assets/img/icon-192.png';
-    BADGE.onload = () => { const cm = document.getElementById('card-maker'); if (size === 'reels' && cm && !cm.hidden) paintPreview(); };
     // mode: فاتح أو داكن (ل1)، أول مرة حسب مظهر التطبيق وبعدين حسب آخر اختيار
     // photo: صورة المستخدم المختارة { id, img, fit, zoom, ox, oy } أو null للخلفيات المرسومة
     let item = null, style = 'forest', size = 'device', mode = '', bare = false, seed = 1, busy = false, thumbsMode = '', tab = 'mine';
@@ -28,7 +26,7 @@ const Cards = (() => {
         if (md === 'dark' || md === 'light') mode = md;
     } catch (e) {}
     let fontsP = null;
-    const fontsReady = () => fontsP || (fontsP = Promise.all(['40px "Amiri Quran"', '40px "Amiri"', '500 20px "Readex Pro"', '600 20px "Readex Pro"']
+    const fontsReady = () => fontsP || (fontsP = Promise.all(['40px "Amiri Quran"', '40px "Amiri"', '500 20px "IBM Plex Sans Arabic"', '600 20px "IBM Plex Sans Arabic"']
         .map(f => (document.fonts && document.fonts.load ? document.fonts.load(f, 'بسم الله') : Promise.resolve()).catch(() => {}))));
     const ayahRefText = (s, a) => `[${surahName(s)}: ${ar(a)}]`;
 
@@ -50,20 +48,19 @@ const Cards = (() => {
     function render(canvas, W, H, kind, sign) {
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
-        // الريلز: الشارة دايمًا (بالمعاينة كمان، حتى يشوف كيف رح تطلع)، وبلا كتابة كمان (حقوق)
-        const badge = kind === 'reels' ? BADGE : null;
+        // الريلز: الشارة دايمًا (بالمعاينة كمان، حتى يشوف كيف رح تطلع)، وبلا كتابة كمان (حقوق): CardArt بيعرفها من kind
         // صورة المستخدم (ك1): التطبيق بيختار مكان الكتابة ولونها حسب الصورة نفسها
         // الحقوق جوّا كل صورة (7 كانون الأول): مع الكتابة CardArt.text بتحطها، وبلا كتابة (خلفية لحالها أو صورة) CardArt.stamp
         if (photo) {
             const g = CardArt.photo(ctx, W, H, photo.img, photo);
             const st = CardArt.photoStyle(canvas, kind);
-            if (!bare && item) CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : st.layout, style: st, sign: sign && !badge, badge });
-            else CardArt.stamp(ctx, W, H, st, kind, badge);
+            if (!bare && item) CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : st.layout, style: st, sign: sign && kind !== 'reels' });
+            else CardArt.stamp(ctx, W, H, st, kind);
             return g;
         }
         const st = CardArt.draw(ctx, W, H, style, seed, mode);
-        if (!bare && item) CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : 'auto', style: st, sign: sign && !badge, badge });
-        else CardArt.stamp(ctx, W, H, st, kind, badge);
+        if (!bare && item) CardArt.text(ctx, W, H, item, { kind, layout: kind === 'reels' ? 'center' : 'auto', style: st, sign: sign && kind !== 'reels' });
+        else CardArt.stamp(ctx, W, H, st, kind);
         return null;
     }
 

@@ -35,7 +35,7 @@ const I18n = (() => {
         // التنقّل والعناوين
         ['مُذكّر | التطبيق الشامل للقرآن الكريم والأذكار', 'Mudhakkir | Quran & Adhkar'],
         ['مُذكّر', 'Mudhakkir'], ['الرئيسية', 'Home'], ['الأذكار', 'Adhkar'], ['القرآن', 'Quran'], ['التسبيح', 'Tasbih'], ['أذكاري', 'My adhkar'], ['الإعدادات', 'Settings'],
-        ['التنقل الرئيسي', 'Main navigation'], ['مُذكّر – الرئيسية', 'Mudhakkir – Home'], ['شعار مُذكّر', 'Mudhakkir logo'], ['تسجيل الخروج', 'Sign out'],
+        ['التنقل الرئيسي', 'Main navigation'], ['مُذكّر – الرئيسية', 'Mudhakkir – Home'], ['تسجيل الخروج', 'Sign out'],
         // الرئيسية
         ['لوحتك اليومية في مُذكّر', 'Your day in Mudhakkir'], ['مرحباً', 'Welcome'], ['صباح الخير', 'Good morning'], ['مساء الخير', 'Good evening'],
         ['تعديل الاسم', 'Edit name'], ['شاشة مُذكّر: الساعة وورد اليوم بملء الشاشة', 'Mudhakkir screen: clock and today’s wird, full screen'],
@@ -197,6 +197,7 @@ const I18n = (() => {
         ['الفيديو بينعمل جوّا جهازك بلا سيرفر، وطولو بطول الآيات (أكتر شي 3 دقايق). خلّي الشاشة مفتوحة لحد ما يخلص.', 'The video is made on your device, no server, and lasts as long as the recitation (up to 3 minutes). Keep the screen on until it finishes.'],
         ['بحر', 'Sea'], ['جبال', 'Mountains'], ['غيوم', 'Clouds'], ['غابة', 'Forest'], ['شلال', 'Waterfall'], ['مطر', 'Rain'], ['تلج', 'Snow'], ['صحرا', 'Desert'], ['درب التبانة', 'Milky Way'],
         ['سما ونجوم', 'Starry sky'], ['زخرفة', 'Pattern'], ['نور ذهبي', 'Golden light'], ['من جهازك', 'From your device'],
+        ['ياسمين الشام', 'Damascus jasmine'], ['مشربية', 'Mashrabiya'], ['مطر عالشباك', 'Rain on glass'], ['قمم التلج', 'Snowy peaks'], ['البدر', 'Full moon'], ['ورق الخريف', 'Autumn leaves'],
         ['جارٍ تحميل التلاوة…', 'Loading the recitation…'], ['جارٍ تجهيز الصوت…', 'Preparing the audio…'], ['جارٍ حفظ الفيديو…', 'Saving the video…'], ['جارٍ التسجيل…', 'Recording…'],
         ['الفيديو جاهز ✓', 'The video is ready ✓'], ['انحفظ الفيديو ✓', 'Video saved ✓'], ['المقطع أطول من 3 دقايق، اختار آيات أقل', 'The clip is longer than 3 minutes, choose fewer ayat'],
         ['متصفحك ما بيقدر يصنع فيديو. جرّب Chrome أو Safari الجديد', 'Your browser can’t make videos. Try a recent Chrome or Safari'], ['الجهاز ما سمح بالصوت، اضغط الزر مرة تانية', 'The device blocked the sound, tap the button again'],
@@ -365,6 +366,13 @@ const I18n = (() => {
         ['اختار نوع الرسالة أول.', 'Choose a message type first.'], ['اكتب ملاحظتك أول.', 'Write your feedback first.'], ['الإرسال مو متاح هلّق.', 'Sending isn’t available right now.'],
         ['ما في نت هلّق. رسالتك بتضل مكتوبة هون، ابعتها لما يرجع النت.', 'You’re offline. Your message stays here; send it when you’re back online.'], ['جارٍ الإرسال…', 'Sending…'],
         ['بعتت رسائل كتير اليوم. جرّب بكرا إن شاء الله.', 'You sent many messages today. Try tomorrow, in sha Allah.'], ['ما قدرنا نبعت الرسالة. تأكد من النت وجرّب مرة تانية.', 'Couldn’t send the message. Check your connection and try again.'], ['لسا ما في رد', 'No reply yet'],
+        // «رسايلي» والمحادثة
+        ['رسايلي', 'My messages'], ['صورة وفيديو', 'Photo and video'], ['رد جديد', 'New reply'], ['إنت', 'You'], ['فريق مُذكّر', 'Mudhakkir team'], ['محادثة مع فريق مُذكّر', 'Chat with the Mudhakkir team'], ['المحادثة', 'Conversation'],
+        ['اكتب ردّك…', 'Write your reply…'], ['ردّك', 'Your reply'], ['وصلت رسالتك. لما يرد الفريق بيطلع الرد هون.', 'Your message arrived. The team’s reply will show here.'],
+        ['إذا عندك شي جديد، ابعتو برسالة جديدة.', 'Have something to add? Send it as a new message.'],
+        ['ما في نت هلّق. ردّك بيضل مكتوب هون، ابعتو لما يرجع النت.', 'You’re offline. Your reply stays here; send it when you’re back online.'],
+        ['ما قدرنا نبعت الرد. تأكد من النت وجرّب مرة تانية.', 'Couldn’t send the reply. Check your connection and try again.'],
+        ['هالمحادثة صارت طويلة كتير. ابعت رسالة جديدة.', 'This conversation is too long now. Please send a new message.'], ['هالمحادثة ما عادت موجودة. ابعت رسالة جديدة.', 'This conversation no longer exists. Please send a new message.'],
         // المصحف بلا نت، الشاشة، الأدوات، اختيار التاريخ
         ['محفوظ على جهازك ✓ القراءة والبحث بلا نت', 'Saved on your device ✓ Read and search offline'], ['المصحف محفوظ على جهازك ✓', 'Mushaf saved on your device ✓'], ['بدّك نت مرة وحدة لتنزيل المصحف', 'You need internet once to download the mushaf'],
         ['ما كمل التنزيل، تأكد من النت واضغط مرة تانية', 'The download didn’t finish, check your connection and tap again'], ['انحفظ المصحف كامل ✓ بتقدر تقرأ وتبحث بلا نت', 'Whole mushaf saved ✓ You can read and search offline'],
@@ -488,6 +496,7 @@ const I18n = (() => {
         [/^جارٍ التنزيل… (\d+) من (\d+) صفحة$/, (m, a, b) => `Downloading… ${a} of ${b} pages`],
         [/^انحفظ (\d+) من (\d+)، اضغط لتكمّل الباقي$/, (m, a, b) => `Saved ${a} of ${b}, tap to finish the rest`],
         [/^من صفحة (\d+) لـ (\d+)$/, (m, a, b) => `From page ${a} to ${b}`],
+        [/^من صفحة (\d+) بالمصحف$/, (m, a) => `From page ${a} in the mushaf`],
         [/^ورد اليوم (\d+)[٪%](.*)$/, (m, a, b) => `Today’s wird ${a}%${b}`],
         [/^سلسلة (\d+) (.+)$/, (m, a) => `${a}-day streak`],
         [/^يُقال (\d+) مرات$/, (m, a) => `Say it ${a} times`],

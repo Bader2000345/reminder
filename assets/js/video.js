@@ -19,7 +19,9 @@ const VideoMaker = (() => {
     const KEY = 'mudhakkir-video';
     const LEAD = 0.6, TAIL = 1.8, GAP = 0.25, MAX_SEC = 180, MAX_AYAT = 40;
     const REAL = [['sea', 'بحر'], ['mountains', 'جبال'], ['clouds', 'غيوم'], ['forest', 'غابة'], ['waterfall', 'شلال'], ['rain', 'مطر'], ['snow', 'تلج'], ['desert', 'صحرا'], ['milkyway', 'درب التبانة']];
-    const DRAWN = [['stars', 'سما ونجوم'], ['pattern', 'زخرفة'], ['bokeh', 'نور ذهبي']];
+    // الإصدار 45: خلفيات «صنع بطاقة» الجديدة متحرّكة بالفيديو (المفتاح art- + اسمها بـ cardart.js)
+    const ART = [['art-jasmine', 'ياسمين الشام'], ['art-mashrabiya', 'مشربية'], ['art-rain', 'مطر عالشباك'], ['art-moonlake', 'البدر'], ['art-peaks', 'قمم التلج'], ['art-autumn', 'ورق الخريف']];
+    const DRAWN = [...ART, ['stars', 'سما ونجوم'], ['pattern', 'زخرفة'], ['bokeh', 'نور ذهبي']];
     const ar = n => Number(n).toLocaleString('ar-EG-u-nu-latn');
     const arQ = n => Number(n).toLocaleString('ar-EG');
     const count = s => QuranIndex.COUNTS[s - 1] || 0;
@@ -41,7 +43,6 @@ const VideoMaker = (() => {
     clampRange();
 
     let inited = false, cv = null, cx = null, audio = null, run = null, mine = null, stillTimer = 0;
-    const badge = new Image(); badge.src = 'assets/img/icon-192.png';
     const posters = {}, clips = {};
     const poster = name => posters[name] || (posters[name] = Object.assign(new Image(), { src: `assets/video/bg/${name}.jpg` }));
     // المقطع كـ blob: بيلف ويرجع لأولو بلا مشاكل حتى لو السيرفر ما بيدعم القطع (Range)
@@ -90,6 +91,54 @@ const VideoMaker = (() => {
         }
     }
     const DRAW = { stars: bgStars, pattern: bgPattern, bokeh: bgBokeh };
+
+    // المنظر بينرسم مرة وحدة، وفوقو تقريب بطيء وحركة خفيفة (بلا ملفات فيديو تنزل)
+    const artCache = { name: '', cv: null };
+    const loopY = (y, h) => ((y % h) + h) % h;
+    function artMove(x, name, w, h, t) {
+        const r = rand(23), k = w / 400;
+        x.save();
+        if (name === 'jasmine') {
+            const P = { petal: '#fdfaf0', petalShade: '#cfd0bd', eye: '#e8c15a' };
+            for (let i = 0; i < 12; i++) { const px = r() * w + Math.sin(t * .8 + i) * 22 * k, py = loopY(r() * h + t * (34 + r() * 30) * k, h + 60) - 30; CardArt.jasmineFlower(x, px, py, (6 + r() * 6) * k, t * (r() - .5) * 1.4 + i, P); }
+        } else if (name === 'autumn') {
+            const C = ['#a9501f', '#c07d27', '#84301f', '#a88530'];
+            for (let i = 0; i < 10; i++) { const px = r() * w + Math.sin(t * .9 + i * 2) * 34 * k, py = loopY(r() * h + t * (44 + r() * 40) * k, h + 80) - 40; CardArt.mapleLeaf(x, px, py, (10 + r() * 14) * k, t * (r() - .5) * 2 + i, C[i % C.length], 'rgba(255,224,180,.35)'); }
+        } else if (name === 'peaks') {
+            x.fillStyle = '#e4ebff';
+            for (let i = 0; i < 110; i++) { const px = r() * w + Math.sin(t * .7 + i) * 12 * k, py = loopY(r() * h + t * (26 + r() * 46) * k, h); x.globalAlpha = .25 + r() * .6; x.beginPath(); x.arc(px, py, (.6 + r() * 1.8) * k, 0, 6.29); x.fill(); }
+        } else if (name === 'rain') {
+            x.lineCap = 'round';
+            for (let i = 0; i < 30; i++) {
+                const px = r() * w, py = loopY(r() * h + t * (26 + r() * 110) * k, h + 80) - 40, s = (1.6 + r() * 3) * k;
+                x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = s * .8; x.beginPath(); x.moveTo(px, py - s * 12); x.lineTo(px, py); x.stroke();
+                x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.ellipse(px, py, s * .9, s * 1.2, 0, 0, 6.29); x.fill();
+                x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(px - s * .3, py - s * .45, s * .24, 0, 6.29); x.fill();
+            }
+        } else if (name === 'moonlake') {
+            x.fillStyle = '#fdf4d4';
+            for (let i = 0; i < 70; i++) { const near = r(), py = h * (.71 + near * .27), len = (6 + r() * 26) * k, px = w * .5 + (r() - .5) * w * (.12 + near * .5) + Math.sin(t * (.5 + r()) + i) * 12 * k; x.globalAlpha = .1 + .35 * Math.abs(Math.sin(t * 1.3 + i)); x.fillRect(px - len / 2, py, len, 1.5 * k); }
+        } else {
+            for (let i = 0; i < 26; i++) {
+                const px = w * .14 + r() * w * .72 + Math.sin(t * .4 + i) * 10 * k, py = h * .86 - loopY(r() * h * .7 + t * (6 + r() * 10) * k, h * .7), R = (2 + r() * 4) * k;
+                const g = x.createRadialGradient(px, py, 0, px, py, R * 2); g.addColorStop(0, `rgba(255,214,140,${.18 + .4 * Math.abs(Math.sin(t * .9 + i))})`); g.addColorStop(1, 'rgba(255,214,140,0)');
+                x.fillStyle = g; x.fillRect(px - R * 2, py - R * 2, R * 4, R * 4);
+            }
+        }
+        x.restore();
+    }
+    ART.forEach(([key]) => {
+        const name = key.slice(4);
+        DRAW[key] = (x, w, h, t) => {
+            if (artCache.name !== name) {
+                const c = artCache.cv || (artCache.cv = document.createElement('canvas')); c.width = w; c.height = h;
+                CardArt.draw(c.getContext('2d'), w, h, name, 3, 'dark'); artCache.name = name;
+            }
+            const z = 1 + .05 * (.5 - .5 * Math.cos(t * .14));
+            x.drawImage(artCache.cv, (w - w * z) / 2, (h - h * z) / 2, w * z, h * z);
+            artMove(x, name, w, h, t);
+        };
+    });
 
     // صورة أو فيديو بملء الإطار (cover)، والصورة بتقرّب على مهل
     function cover(x, src, sw, sh, zoom = 1) {
@@ -160,29 +209,26 @@ const VideoMaker = (() => {
             x.strokeStyle = 'rgba(236,202,120,.85)'; x.lineWidth = 2;
             x.beginPath(); x.moveTo(cxm - 90, y); x.lineTo(cxm - 14, y); x.moveTo(cxm + 14, y); x.lineTo(cxm + 90, y); x.stroke();
             x.fillStyle = 'rgba(236,202,120,.95)'; x.beginPath(); x.moveTo(cxm, y - 7); x.lineTo(cxm + 7, y); x.lineTo(cxm, y + 7); x.lineTo(cxm - 7, y); x.closePath(); x.fill();
-            x.font = '500 26px "Readex Pro", sans-serif'; x.fillStyle = 'rgba(255,255,255,.9)';
+            x.font = '500 26px "IBM Plex Sans Arabic", sans-serif'; x.fillStyle = 'rgba(255,255,255,.9)';
             x.fillText(c.ref + (c.more ? `  (${c.more})` : ''), cxm, y + 42);
         }
         x.restore();
     }
-    // شارة مُذكّر: أيقونة التطبيق واسمو بكبسولة تحت الكتابة
+    // شارة مُذكّر: اسم التطبيق بكبسولة تحت الكتابة
     function drawBadge(x, alpha = 1) {
         x.save(); x.globalAlpha = alpha;
-        const bs = 52, pad = 14, gap = 14;
-        x.font = '700 28px "Noto Kufi Arabic", "Readex Pro", sans-serif';
-        const tw = x.measureText('مُذكّر').width, bw = pad + bs + gap + tw + pad * 1.6, bh = bs + pad * 1.1;
+        x.font = '700 28px "El Messiri", "IBM Plex Sans Arabic", sans-serif';
+        const tw = x.measureText('مُذكّر').width, bw = tw + 64, bh = 60;
         const bx = (W - bw) / 2, by = H * .655;
         x.fillStyle = 'rgba(10,20,16,.48)'; x.beginPath(); x.roundRect(bx, by, bw, bh, bh / 2); x.fill();
-        const ix = bx + bw - pad - bs, iy = by + (bh - bs) / 2;
-        if (badge.complete && badge.naturalWidth) { x.save(); x.beginPath(); x.roundRect(ix, iy, bs, bs, bs * .24); x.clip(); x.drawImage(badge, ix, iy, bs, bs); x.restore(); }
-        x.direction = 'rtl'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff';
-        x.fillText('مُذكّر', ix - gap, by + bh / 2 + 2);
+        x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff';
+        x.fillText('مُذكّر', W / 2, by + bh / 2 + 2);
         x.restore();
     }
     // علامة مائية خفيفة عمودية عالحافة اليمين (الخلفيات هون دايمًا غامقة)
     function drawMark(x) {
         x.save();
-        x.font = '500 ' + Math.round(W * .011) + 'px "Readex Pro", sans-serif';
+        x.font = '500 ' + Math.round(W * .011) + 'px "IBM Plex Sans Arabic", sans-serif';
         x.fillStyle = 'rgba(255,255,255,.35)'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.direction = 'ltr';
         if ('letterSpacing' in x) x.letterSpacing = Math.round(W * .003) + 'px';
         x.translate(W - Math.round(W * .022), H - Math.round(H * .04)); x.rotate(-Math.PI / 2);
@@ -266,7 +312,7 @@ const VideoMaker = (() => {
     }
     let fontsP = null;
     const fontsReady = () => fontsP || (fontsP = Promise.all([
-        document.fonts?.load?.(`48px ${QFONT}`, 'بِسْمِ'), document.fonts?.load?.('700 28px "Noto Kufi Arabic"', 'مُذكّر'), document.fonts?.load?.('500 26px "Readex Pro"', 'البقرة')
+        document.fonts?.load?.(`48px ${QFONT}`, 'بِسْمِ'), document.fonts?.load?.('700 28px "El Messiri"', 'مُذكّر'), document.fonts?.load?.('500 26px "IBM Plex Sans Arabic"', 'البقرة')
     ].map(p => Promise.resolve(p).catch(() => null))));
 
     // ---------- اللقطة الثابتة (قبل التشغيل) ----------
@@ -506,10 +552,14 @@ const VideoMaker = (() => {
         cv = $('vm-canvas'); cx = cv.getContext('2d', { alpha: false });
         $('vm-surah').innerHTML = Array.from({ length: 114 }, (_, i) => `<option value="${i + 1}">${ar(i + 1)}. ${sn(i + 1)}</option>`).join('');
         $('vm-reciters').innerHTML = VREC().map(r => `<button type="button" role="radio" data-rid="${r.id}" aria-checked="false">${qEsc(r.short)}${r.note ? ` <small>${qEsc(r.note)}</small>` : ''}</button>`).join('');
-        $('vm-bgs').innerHTML = REAL.map(([k, n]) => `<button type="button" role="radio" data-bg="${k}" aria-checked="false" aria-label="${n}"><img src="assets/video/bg/${k}.jpg" alt="" width="72" height="128" loading="lazy" decoding="async"><span>${n}</span></button>`).join('')
-            + DRAWN.map(([k, n]) => `<button type="button" role="radio" data-bg="${k}" aria-checked="false" aria-label="${n}"><canvas width="72" height="128" data-draw="${k}"></canvas><span>${n}</span></button>`).join('')
+        const drawnBtn = ([k, n]) => `<button type="button" role="radio" data-bg="${k}" aria-checked="false" aria-label="${n}"><canvas width="72" height="128" data-draw="${k}"></canvas><span>${n}</span></button>`;
+        // الجديدة أول الشريط
+        $('vm-bgs').innerHTML = ART.map(drawnBtn).join('')
+            + REAL.map(([k, n]) => `<button type="button" role="radio" data-bg="${k}" aria-checked="false" aria-label="${n}"><img src="assets/video/bg/${k}.jpg" alt="" width="72" height="128" loading="lazy" decoding="async"><span>${n}</span></button>`).join('')
+            + DRAWN.slice(ART.length).map(drawnBtn).join('')
             + '<button type="button" class="vm-mine" id="vm-mine-btn"><b aria-hidden="true">+</b><span>من جهازك</span></button>';
-        $('vm-bgs').querySelectorAll('canvas[data-draw]').forEach(c => { const x = c.getContext('2d'); x.save(); x.scale(c.width / W, c.height / H); DRAW[c.dataset.draw](x, W, H, 4); x.restore(); });
+        // المصغّرات الجديدة بتنرسم مباشرة (بلا ما تعبّي ذاكرة المنظر الكبير)
+        $('vm-bgs').querySelectorAll('canvas[data-draw]').forEach(c => { const x = c.getContext('2d'), k = c.dataset.draw; x.save(); x.scale(c.width / W, c.height / H); if (k.startsWith('art-')) CardArt.draw(x, W, H, k.slice(4), 3, 'dark'); else DRAW[k](x, W, H, 4); x.restore(); });
         $('vm-surah').addEventListener('change', e => { st.s = Number(e.target.value); st.from = 1; st.to = Math.min(count(st.s), 3); changed(); });
         $('vm-from').addEventListener('change', e => { st.from = Number(e.target.value); if (st.to < st.from) st.to = st.from; changed(); });
         $('vm-to').addEventListener('change', e => { st.to = Number(e.target.value); changed(); });
@@ -558,7 +608,7 @@ const VideoMaker = (() => {
         if (!inited) build();
         fillRange(); paintChoices(); paintMeta(); paintButtons();
         if (!DRAW[st.bg] && st.bg !== 'mine') { const p = poster(st.bg); if (!p.complete) p.onload = stillSoon; }
-        badge.complete ? stillSoon() : (badge.onload = stillSoon);
+        stillSoon();
     }
     function hide() { if (run) run.stop(); }
 

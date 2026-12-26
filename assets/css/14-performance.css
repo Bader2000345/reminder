@@ -22,9 +22,6 @@
 @keyframes mdkRise { from { opacity:0; transform:translateY(8px); } }
 @keyframes mdkPop { from { transform:scale(.9); } }
 
-/* ===== شاشة البداية: نص ثانية بدل ثانية وربع (fx.js ← SPLASH_MS) ===== */
-.splash { animation-duration:var(--m-200) !important; animation-delay:var(--m-300) !important; animation-timing-function:var(--ease-in) !important; }
-.splash .brand-logo { animation-duration:var(--m-300) !important; animation-timing-function:var(--ease-out) !important; }
 
 /* ===== ٢) النقش ثابت: طبقة كاملة بشفافية ثابتة + طبقة الأعلى، بلا بقعة ضوء ===== */
 .fx-pat-all { opacity:.34 !important; transition:none !important; will-change:auto; }
@@ -79,7 +76,6 @@ html[data-vt="page-fwd"]::view-transition-new(page), html[data-vt="page-back"]::
 html.fx-lite :is(.motes, .aurora, .beam-ring, .ic-glow) { display:none !important; }
 html.fx-lite #page-home::before, html.fx-lite #page-home::after { animation:none !important; }
 html.fx-lite .tasbih-orb:not(.tasbih-ripple) { animation:none; }
-html.fx-lite .ic-icon { animation:none !important; }
 html.fx-lite :is(.progress-track, .khatma-track, .wird-live-track) span::after { display:none; }
 html.fx-lite .home-date .sky-icon svg { animation:none !important; }
 /* بلا زجاج مغبّش: نفس الألوان بس أكثف شوي حتى تضل مقروءة */

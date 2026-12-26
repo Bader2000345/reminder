@@ -3,7 +3,7 @@
  * محرّك «صنع بطاقة»: خلفيات مرسومة بالكود (بلا صور ولا نت) + كتابة الذكر أو الآية بمكان مريح حسب الجهاز.
  *   CardArt.draw(ctx, w, h, style, seed, mode, opts) ← mode: 'dark' | 'light'، opts.mosque === false بيشيل المسجد
  *   CardArt.text(ctx, w, h, item, opts)               ← بيكتب { text, ref, kind:'ayah'|'dhikr' } بالمنطقة الآمنة لـ opts.kind
- *   CardArt.stamp(ctx, w, h, style, kind, badge)      ← علامة الحقوق «مُذكّر ✓» للصور بلا كتابة (text بتحطها لحالها)
+ *   CardArt.stamp(ctx, w, h, style, kind)      ← علامة الحقوق «مُذكّر ✓» للصور بلا كتابة (text بتحطها لحالها)
  *   CardArt.ORDER                                     ← ترتيب الخلفيات بشاشة الصنع
  *   CardArt.photo(ctx, w, h, img, view) + photoStyle(canvas, kind) ← صورة المستخدم بالمقاس، ومكان الكتابة ولونها حسب الصورة
  * كل خلفية: modes.dark و modes.light (ألوان الرسم + لون الكتابة ink + accent + scrim)، و def النسخة الأصلية.
@@ -235,6 +235,41 @@ const CardArt = (() => {
       const y = y0 + j * R * .5, off = (j % 2) * R;
       for (let x = -2 * R + off; x < w + 2 * R; x += 2 * R) for (let k = 4; k >= 1; k--) { ctx.beginPath(); ctx.arc(x, y, R * k / 4, 0, TAU); ctx.fillStyle = k % 2 ? P.f1 : P.f2; ctx.fill(); ctx.stroke(); }
     }
+  }
+
+  // زهرة ياسمين: خمس بتلات ضيّقة ملفوفة شوي، وعين صفرا
+  function jasmineFlower(ctx, x, y, R, rot, P) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    for (let k = 0; k < 5; k++) {
+      ctx.rotate(TAU / 5);
+      const g = ctx.createLinearGradient(0, 0, R, 0); g.addColorStop(0, P.petalShade); g.addColorStop(.55, P.petal);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(R * .3, -R * .3, R * .92, -R * .46, R, -R * .08);
+      ctx.bezierCurveTo(R * 1.04, R * .26, R * .45, R * .24, 0, 0); ctx.fill();
+    }
+    disc(ctx, 0, 0, R * .15, P.eye); ctx.restore();
+  }
+  // ورقة خريف (دلب): خمس فصوص مسنّنة، وعروق
+  const MAPLE = [[0, 0], [.14, -.16], [.52, -.1], [.44, -.3], [.66, -.5], [.4, -.54], [.42, -.82], [.17, -.7], [0, -1]];
+  function mapleLeaf(ctx, x, y, s, rot, fill, vein) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = fill; ctx.beginPath();
+    MAPLE.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](a * s, b * s));
+    for (let i = MAPLE.length - 2; i > 0; i--) ctx.lineTo(-MAPLE[i][0] * s, MAPLE[i][1] * s);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = vein; ctx.lineWidth = Math.max(.6, s * .022); ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(0, s * .26); ctx.lineTo(0, -s * .86);
+    for (const d of [-1, 1]) { ctx.moveTo(0, -s * .2); ctx.lineTo(d * s * .5, -s * .48); ctx.moveTo(0, -s * .08); ctx.lineTo(d * s * .38, -s * .12); }
+    ctx.stroke(); ctx.restore();
+  }
+  // خط مسنّن بين نقط محدّدة (قمم الجبال)
+  function jag(anchors, amp, r, depth = 6) {
+    let pts = anchors, a = amp;
+    for (let d = 0; d < depth; d++) {
+      const next = [];
+      for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; next.push(pts[i], [(x1 + x2) / 2, (y1 + y2) / 2 + (r() - .5) * a]); }
+      next.push(pts[pts.length - 1]); pts = next; a *= .55;
+    }
+    return pts;
   }
 
   // ---------- الخلفيات ----------
@@ -525,10 +560,170 @@ const CardArt = (() => {
         ctx.fillStyle = P.ground; ctx.beginPath(); ctx.moveTo(0, h); for (let x = 0; x <= w; x += w / 40) ctx.lineTo(x, wy + wh + Math.sin(x / w * 6 + 1) * 5 * u); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = P.grass; ctx.lineWidth = .9 * u; for (let i = 0; i < 60; i++) { const x = r() * w, y = wy + wh + (2 + r() * 8) * u; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (r() - .5) * 6 * u, y - (5 + r() * 9) * u); ctx.stroke(); }
         grain(ctx, w, h, .06);
+      } },
+    // ===== الإصدار 45: ست خلفيات جديدة =====
+    jasmine: { name: 'ياسمين الشام', zone: 'center', def: 'light', modes: {
+      light: { light: true, ink: '#24402f', accent: '#8a7a3e', scrim: '#f7f4ea', bg: [[0, '#f9f6ee'], [1, '#e9e4d0']], stem: '#6b7a4c', leaves: ['#5f7d4f', '#7a9562', '#4f6b42'], petal: '#ffffff', petalShade: '#e9ddd2', bud: '#e5b4b0', eye: '#e3b94e', shadow: 'rgba(70,80,40,.28)' },
+      dark: { ink: '#f5f1e4', accent: '#d9c382', scrim: '#0a1a13', bg: [[0, '#163426'], [1, '#08150f']], stem: '#5f7a55', leaves: ['#2f5a41', '#3d6e50', '#264b36'], petal: '#fdfaf0', petalShade: '#cfd0bd', bud: '#d6a3a1', eye: '#e8c15a', shadow: 'rgba(0,0,0,.5)' } },
+      draw(ctx, w, h, r, u, P) {
+        vgrad(ctx, 0, w, h, P.bg);
+        const vine = (pts, leaves, blooms, size) => {
+          ctx.strokeStyle = P.stem; ctx.lineWidth = 1.8 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]); ctx.stroke();
+          for (let i = 0; i < leaves; i++) {
+            const t = .04 + i / leaves * .96, [x, y] = bez(pts, t), a = bezAng(pts, t), side = i % 2 ? 1 : -1;
+            ctx.beginPath(); leaf(ctx, x, y, a + side * (.7 + r() * .5), (24 + r() * 16) * u * size, (7 + r() * 3) * u * size); ctx.fillStyle = P.leaves[i % P.leaves.length]; ctx.fill();
+          }
+          ctx.save(); ctx.shadowColor = P.shadow; ctx.shadowBlur = 7 * u; ctx.shadowOffsetY = 3 * u;
+          for (let i = 0; i < blooms; i++) {
+            const t = .1 + (i + r() * .6) / blooms * .9, [x, y] = bez(pts, Math.min(1, t)), dx = (r() - .5) * 34 * u * size, dy = (r() - .5) * 34 * u * size;
+            jasmineFlower(ctx, x + dx, y + dy, (10 + r() * 7) * u * size, r() * TAU, P);
+            if (i % 2) { const bx = x - dx * .9, by = y + 16 * u * size + r() * 8 * u; ctx.fillStyle = P.bud; ctx.beginPath(); ctx.ellipse(bx, by, 2.6 * u * size, 6.5 * u * size, (r() - .5) * .9, 0, TAU); ctx.fill(); }
+          }
+          ctx.restore();
+        };
+        vine([[-w * .05, h * .05], [w * .18, h * .02], [w * .2, h * .13], [w * .4, h * .17]], 20, 9, 1);
+        vine([[w * 1.05, h * .02], [w * .86, h * .06], [w * .9, h * .14], [w * .72, h * .2]], 13, 5, .85);
+        vine([[w * 1.05, h * .82], [w * .84, h * .92], [w * .56, h * .84], [w * .26, h * .92]], 24, 11, 1.05);
+        vine([[-w * .05, h * .86], [w * .08, h * .9], [w * .06, h * .78], [w * .2, h * .76]], 10, 4, .8);
+        ctx.save(); ctx.shadowColor = P.shadow; ctx.shadowBlur = 5 * u; ctx.shadowOffsetY = 2 * u;
+        for (let i = 0; i < 5; i++) jasmineFlower(ctx, w * (.14 + r() * .72), h * (.72 + r() * .1), (4.5 + r() * 3) * u, r() * TAU, P);
+        ctx.restore();
+        grain(ctx, w, h, .06);
+      } },
+    mashrabiya: { name: 'مشربية', zone: 'center', def: 'dark', mosque: true, modes: {
+      dark: { ink: '#fbf1de', accent: '#e6bd72', scrim: '#10122c', sky: [[0, '#0c1232'], [.55, '#27295a'], [.78, '#6e4a66'], [1, '#a9684f']], moon: '#fff0cc', starN: 110, sunGlow: '#ffb877', city: ['#1c1a3d', '#120f2a'], lamp: '#ffcf7a', wood: ['#3a2416', '#1d100a'], hole: 'rgba(255,190,100,.5)', trim: '#c99a52' },
+      light: { light: true, ink: '#3f2a18', accent: '#9a6b2f', scrim: '#fdf4e2', sky: [[0, '#b9d6e8'], [.55, '#e6eee8'], [.78, '#fbe8c4'], [1, '#f6d49c']], moon: null, starN: 0, sunGlow: '#ffe2a0', city: ['#d9b98c', '#c29a6a'], lamp: null, wood: ['#a9784a', '#7a4f2c'], hole: 'rgba(255,244,214,.75)', trim: '#f0d6a2' } },
+      draw(ctx, w, h, r, u, P, o) {
+        vgrad(ctx, 0, w, h, P.sky);
+        const box = archBox(w, h, w * .09, h * .085), [L, R, T] = box, B = Math.min(box[3], h * .89), aw = R - L;
+        if (P.starN) stars(ctx, w, h * .6, P.starN, r, u, '#ffffff', .75);
+        if (P.moon) crescent(ctx, L + aw * .7, T + (B - T) * .14, 14 * u, P.moon, P.moon); else glow(ctx, L + aw * .7, T + (B - T) * .14, 90 * u, P.sunGlow, .8);
+        glow(ctx, w * .5, B, aw * .7, P.sunGlow, .4);
+        // أسطح الشام بآخر الشباك
+        P.city.forEach((c, k) => {
+          const base = B - (1 - k) * 26 * u; ctx.fillStyle = c; ctx.beginPath();
+          for (let x = L; x < R;) {
+            const bw = (18 + r() * 26) * u, bh = (14 + r() * 26) * u; ctx.rect(x, base - bh, bw, h - base + bh);
+            if (r() < .34) onion(ctx, x + bw / 2, base - bh, bw * .36, bw * .5);
+            else if (r() < .16 && o.mosque !== false) minaret(ctx, x + bw / 2, base - bh, 30 * u, (36 + r() * 20) * u);
+            x += bw * .96;
+          }
+          ctx.fill();
+          if (k && P.lamp) for (let i = 0; i < 16; i++) { const x = L + r() * aw, y = B - (4 + r() * 16) * u; glow(ctx, x, y, 7 * u, P.lamp, .55); ctx.fillStyle = P.lamp; ctx.fillRect(x, y, 2 * u, 2.6 * u); }
+        });
+        // الخشب المخرّم حوالين القوس
+        ctx.save(); ctx.beginPath(); ctx.rect(-2, -2, w + 4, h + 4); archPath(ctx, L, R, T, B); ctx.clip('evenodd');
+        vgrad(ctx, 0, w, h, [[0, P.wood[0]], [1, P.wood[1]]]);
+        const S = 27 * u; ctx.fillStyle = P.hole; ctx.beginPath();
+        for (let j = 0; j * S < h + S; j++) for (let i = 0; i * S < w + S; i++) { const x = i * S + (j % 2) * S / 2, y = j * S; ctx.moveTo(x, y); star8Solid(ctx, x, y, S * .27); }
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2.4 * u; ctx.beginPath();
+        for (let k = -h; k < w + h; k += S * 2) { ctx.moveTo(k, 0); ctx.lineTo(k + h, h); ctx.moveTo(k, 0); ctx.lineTo(k - h, h); }
+        ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16 * u;
+        ctx.strokeStyle = P.wood[1]; ctx.lineWidth = 9 * u; ctx.beginPath(); archPath(ctx, L, R, T, B); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = P.trim; ctx.lineWidth = 1.6 * u; ctx.beginPath(); archPath(ctx, L, R, T, B); ctx.stroke();
+        ctx.lineWidth = .8 * u; ctx.beginPath(); archPath(ctx, L + 8 * u, R - 8 * u, T + 10 * u, B - 8 * u); ctx.stroke();
+        ctx.fillStyle = P.wood[1]; ctx.fillRect(L - 14 * u, B, aw + 28 * u, 10 * u); ctx.fillStyle = P.trim; ctx.fillRect(L - 14 * u, B, aw + 28 * u, 2 * u);
+        grain(ctx, w, h, .07);
+      } },
+    rain: { name: 'مطر عالشباك', zone: 'center', def: 'dark', modes: {
+      dark: { ink: '#eef3f8', accent: '#a9c4da', scrim: '#0a111c', bg: [[0, '#22364a'], [.6, '#15212f'], [1, '#0a0f17']], lights: ['#ffb25e', '#ffd891', '#4fc3c9', '#6f8fe0', '#e07a7a'], lightA: .5, rim: 'rgba(0,0,0,.45)', shine: '#ffffff', vig: .4 },
+      light: { light: true, ink: '#22384a', accent: '#4f7690', scrim: '#eef3f5', bg: [[0, '#a9c0cd'], [.6, '#d2dfe4'], [1, '#e8ede9']], lights: ['#ffd9a8', '#fff0c8', '#a6d9d6', '#b8c8ee', '#f0c0b8'], lightA: .7, rim: 'rgba(30,60,88,.46)', shine: '#ffffff', vig: 0 } },
+      draw(ctx, w, h, r, u, P) {
+        vgrad(ctx, 0, w, h, P.bg);
+        // أضوية المدينة المغبّشة ورا الزجاج
+        for (let i = 0; i < 34; i++) { const x = r() * w, y = h * (.5 + r() ** .8 * .48), R = (14 + r() * 36) * u; glow(ctx, x, y, R * 1.6, P.lights[i % P.lights.length], P.lightA * (.35 + r() * .65)); }
+        for (let i = 0; i < 6; i++) glow(ctx, r() * w, h * r() * .3, (20 + r() * 30) * u, P.lights[(i + 2) % P.lights.length], P.lightA * .25);
+        const drop = (x, y, s) => {
+          const g = ctx.createRadialGradient(x, y - s * .35, s * .15, x, y, s); g.addColorStop(0, 'rgba(255,255,255,.04)'); g.addColorStop(.72, 'rgba(255,255,255,.1)'); g.addColorStop(1, P.rim);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, s * .9, s, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = rgba(P.shine, .85); ctx.beginPath(); ctx.arc(x - s * .3, y - s * .38, s * .2, 0, TAU); ctx.fill();
+          ctx.strokeStyle = rgba(P.shine, .5); ctx.lineWidth = Math.max(.6, s * .14); ctx.beginPath(); ctx.arc(x, y, s * .66, Math.PI * .15, Math.PI * .7); ctx.stroke();
+        };
+        const n = Math.round(w * h / (u * u) / 900);
+        for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, mid = y > h * .28 && y < h * .68 && x > w * .12 && x < w * .88; drop(x, y, (.8 + r() ** 3 * (mid ? 2.6 : 6.5)) * u); }
+        // قطرات نازلة وتاركة خط
+        for (let i = 0; i < 9; i++) {
+          const x = w * (i % 2 ? .02 + r() * .2 : .78 + r() * .2), y0 = h * r() * .5, len = h * (.1 + r() * .28);
+          ctx.strokeStyle = rgba(P.shine, .16); ctx.lineWidth = (1.6 + r() * 2) * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y0);
+          ctx.bezierCurveTo(x + (r() - .5) * 14 * u, y0 + len * .33, x + (r() - .5) * 14 * u, y0 + len * .66, x, y0 + len); ctx.stroke(); drop(x, y0 + len, (5 + r() * 3) * u);
+        }
+        grain(ctx, w, h, .06); vignette(ctx, w, h, P.vig);
+      } },
+    moonlake: { name: 'البدر', zone: 'center', def: 'dark', modes: {
+      dark: { ink: '#f4f1e6', accent: '#d9cd9f', scrim: '#08102a', sky: [[0, '#050b22'], [.45, '#152350'], [.66, '#3c4b7e'], [1, '#3c4b7e']], moon: '#fbf3d8', crater: 'rgba(170,160,130,.22)', halo: '#fff2c9', starN: 130, cloud: '#8f9ccd', hills: ['#222e5a', '#141d41'], lake: ['#25335f', '#060b1c'], shimmer: '#fdf4d4', reeds: '#040814' },
+      light: { light: true, ink: '#3a2d55', accent: '#94617f', scrim: '#fbeee8', sky: [[0, '#bdb8e0'], [.45, '#e8cbd8'], [.66, '#fde2cc'], [1, '#fde2cc']], moon: '#fffaf0', crater: 'rgba(200,170,170,.25)', halo: '#fffaf0', starN: 0, cloud: '#ffffff', hills: ['#c3a9c9', '#a58cb4'], lake: ['#d9bccf', '#8f7fae'], shimmer: '#ffffff', reeds: '#54456c' } },
+      draw(ctx, w, h, r, u, P) {
+        vgrad(ctx, 0, w, h, P.sky);
+        if (P.starN) stars(ctx, w, h * .58, P.starN, r, u, '#ffffff', .7);
+        const mx = w * .5, my = h * .17, mr = 42 * u;
+        glow(ctx, mx, my, mr * 4.2, P.halo, .42); disc(ctx, mx, my, mr, P.moon);
+        ctx.save(); ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.clip();
+        for (let i = 0; i < 11; i++) disc(ctx, mx + (r() - .5) * mr * 1.7, my + (r() - .5) * mr * 1.7, mr * (.07 + r() * .2), P.crater);
+        ctx.restore();
+        [[.2, .2], [.78, .14], [.62, .24]].forEach(([x, y]) => { ctx.save(); ctx.translate(w * x, h * y); ctx.scale(1, .09); glow(ctx, 0, 0, (70 + r() * 70) * u, P.cloud, .35); ctx.restore(); });
+        const wy = h * .7;
+        fillRidge(ctx, ridge(w, h * .655, 34 * u, .52, r), wy, P.hills[0]); fillRidge(ctx, ridge(w, h * .685, 22 * u, .52, r), wy, P.hills[1]);
+        vgrad(ctx, wy, w, h - wy, [[0, P.lake[0]], [1, P.lake[1]]]);
+        glow(ctx, mx, wy + 14 * u, 80 * u, P.halo, .3); water(ctx, w, wy, h - wy, r, u, P.shimmer, mx);
+        // قصب عالطرفين
+        ctx.strokeStyle = P.reeds; ctx.fillStyle = P.reeds; ctx.lineCap = 'round';
+        for (let i = 0; i < 46; i++) {
+          const left = i % 2, x = left ? w * r() * .22 : w * (1 - r() * .22), len = h * (.07 + r() * .14) * (left ? (x < w * .11 ? 1.15 : .8) : (x > w * .89 ? 1.15 : .8)), bend = (r() - .5) * 26 * u, tx = x + bend, ty = h - len;
+          ctx.lineWidth = (1 + r() * 1.6) * u; ctx.beginPath(); ctx.moveTo(x, h + 4); ctx.quadraticCurveTo(x, h - len * .6, tx, ty); ctx.stroke();
+          if (i % 4 < 2) { ctx.beginPath(); ctx.ellipse(tx, ty + 12 * u, 3.2 * u, 12 * u, bend / (60 * u), 0, TAU); ctx.fill(); }
+        }
+        grain(ctx, w, h, .07);
+      } },
+    peaks: { name: 'قمم التلج', zone: 'upper', def: 'light', modes: {
+      light: { light: true, ink: '#1c3550', accent: '#4f7294', scrim: '#eef4fa', sky: [[0, '#a7c9e8'], [.4, '#d5e6f3'], [.62, '#f6efec'], [1, '#f6efec']], orb: '#fffdf4', orbGlow: '#ffe9c4', moon: null, starN: 0, rock: ['#a9bdd4', '#7391b0', '#4f6c8e'], snow: '#ffffff', shade: 'rgba(40,70,110,.16)', lake: ['#b9d0e2', '#6f93b0'], pine: '#2e4a5c', flake: '#ffffff' },
+      dark: { ink: '#eef2fb', accent: '#b9c6ee', scrim: '#0b1432', sky: [[0, '#070e28'], [.4, '#18265a'], [.62, '#465690'], [1, '#465690']], orb: null, orbGlow: '#c9d6ff', moon: '#fff6dc', starN: 150, rock: ['#4a5c93', '#2f4072', '#1b2850'], snow: '#dce4fb', shade: 'rgba(8,14,40,.3)', lake: ['#2c3a6c', '#0a1130'], pine: '#070d22', flake: '#e4ebff' } },
+      draw(ctx, w, h, r, u, P) {
+        vgrad(ctx, 0, w, h, P.sky);
+        if (P.starN) stars(ctx, w, h * .5, P.starN, r, u, '#ffffff', .75);
+        glow(ctx, w * .83, h * .085, 80 * u, P.orbGlow, .45); if (P.orb) disc(ctx, w * .83, h * .085, 14 * u, P.orb); else crescent(ctx, w * .83, h * .085, 12 * u, P.moon, P.moon);
+        const wy = h * .82;
+        const range = (color, peaks, snowAt) => {
+          const pts = jag([[-w * .08, wy - h * .02], ...peaks.map(([x, y]) => [w * x, h * y]), [w * 1.08, wy - h * .03]], h * .035, r);
+          const top = Math.min(...pts.map(p => p[1]));
+          ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], wy); pts.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(pts[pts.length - 1][0], wy); ctx.closePath(); ctx.clip();
+          ctx.fillStyle = color; ctx.fillRect(0, top, w, wy - top);
+          const line = jag([[-10, top + snowAt], [w * .3, top + snowAt * 1.35], [w * .6, top + snowAt * .9], [w + 10, top + snowAt * 1.2]], 46 * u, r, 7);
+          ctx.fillStyle = P.snow; ctx.beginPath(); ctx.moveTo(-10, top - 4); line.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(w + 10, top - 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = P.shade;
+          peaks.forEach(([x, y]) => { if (y > .745) return; ctx.beginPath(); ctx.moveTo(w * x, h * y - 6); ctx.lineTo(w * x + w * .2, wy); ctx.lineTo(w * x + w * .02, wy); ctx.lineTo(w * x + w * .035, h * y + h * .06); ctx.closePath(); ctx.fill(); });
+          ctx.restore();
+        };
+        range(P.rock[0], [[.12, .66], [.3, .75], [.5, .63], [.7, .76], [.9, .68]], 40 * u);
+        range(P.rock[1], [[.04, .76], [.27, .68], [.46, .77], [.68, .67], [.86, .77]], 30 * u);
+        band(ctx, w, h * .79, 20 * u, P.snow, .45);
+        vgrad(ctx, wy, w, h - wy, [[0, P.lake[0]], [1, P.lake[1]]]); water(ctx, w, wy, h - wy, r, u, P.snow, w * .72);
+        const front = ridge(w, h * .83, 10 * u, .5, r); ctx.fillStyle = P.rock[2]; band(ctx, w, wy, 5 * u, P.snow, .5);
+        ctx.fillStyle = P.pine;
+        for (let i = 0; i < 16; i++) { const side = i % 2, x = side ? w * (1 - r() * .24) : w * r() * .24, hh = (34 + r() * 58) * u; pine(ctx, x, ridgeY(front, x) + 14 * u + r() * 12 * u, hh, hh * .36); }
+        for (let i = 0; i < 90; i++) disc(ctx, r() * w, r() * h, (.6 + r() * 1.6) * u, rgba(P.flake, .25 + r() * .55));
+        grain(ctx, w, h, .06);
+      } },
+    autumn: { name: 'ورق الخريف', zone: 'center', def: 'light', modes: {
+      light: { light: true, ink: '#4b2a14', accent: '#a8622a', scrim: '#fbf3e6', bg: [[0, '#fcf5e9'], [1, '#f2e0c4']], leaves: ['#c8642d', '#e09a3e', '#a8432a', '#d7b04a', '#8f5a2a'], vein: 'rgba(255,240,215,.55)', shadow: 'rgba(100,50,15,.28)', glow: '#ffe3b0' },
+      dark: { ink: '#f7ecdc', accent: '#e2b069', scrim: '#1c100a', bg: [[0, '#2c1a10'], [1, '#120a06']], leaves: ['#a9501f', '#c07d27', '#84301f', '#a88530', '#6f431d'], vein: 'rgba(255,224,180,.35)', shadow: 'rgba(0,0,0,.55)', glow: '#8a4f22' } },
+      draw(ctx, w, h, r, u, P) {
+        vgrad(ctx, 0, w, h, P.bg);
+        glow(ctx, w * .5, h * .45, Math.max(w, h) * .45, P.glow, .45);
+        ctx.save(); ctx.shadowColor = P.shadow; ctx.shadowBlur = 9 * u; ctx.shadowOffsetY = 4 * u;
+        const pile = (cx, cy, sx, sy, n, size) => { for (let i = 0; i < n; i++) { const x = cx + (r() - .5) * sx, y = cy + (r() - .5) * sy; mapleLeaf(ctx, x, y, (size * (.6 + r() * .7)) * u, r() * TAU, P.leaves[Math.floor(r() * P.leaves.length)], P.vein); } };
+        pile(w * .96, h * .05, w * .34, h * .12, 16, 44);
+        pile(w * .02, h * .03, w * .26, h * .08, 7, 34);
+        pile(w * .08, h * .95, w * .42, h * .12, 18, 46);
+        pile(w * .58, h * 1.01, w * .34, h * .05, 9, 36);
+        for (let i = 0; i < 7; i++) mapleLeaf(ctx, w * (i % 2 ? .02 + r() * .06 : .92 + r() * .06), h * (.2 + i * .09), (13 + r() * 8) * u, (r() - .5) * 2.6, P.leaves[i % P.leaves.length], P.vein);
+        ctx.restore();
+        grain(ctx, w, h, .08);
       } }
   };
   // القديمة والجديدة متداخلين بالشريط، حتى ما يجو المساجد ورا بعض
-  const ORDER = ['forest', 'paper', 'ocean', 'olive', 'dawn', 'clouds', 'emerald', 'waves', 'marble', 'lanterns', 'ivory', 'wheat', 'desert', 'blossom', 'stars', 'aurora', 'goldnight', 'zellige', 'oasis'];
+  const ORDER = ['jasmine', 'mashrabiya', 'rain', 'moonlake', 'peaks', 'autumn', 'forest','paper', 'ocean', 'olive', 'dawn', 'clouds', 'emerald', 'waves', 'marble', 'lanterns', 'ivory', 'wheat', 'desert', 'blossom', 'stars', 'aurora', 'goldnight', 'zellige', 'oasis'];
 
   // بيرسم الخلفية وبيرجّع { name, zone, ink, accent, scrim, light } لـ text()
   function draw(ctx, w, h, style, seed = 1, mode, opts = {}) {
@@ -553,7 +748,7 @@ const CardArt = (() => {
     const by = h - (kind === 'story' ? h * .1 : kind === 'phone' ? h * .06 : m * 1.1);
     ctx.save();
     ctx.globalAlpha = 1; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.font = `700 ${fs}px "Noto Kufi Arabic", "Readex Pro", sans-serif`;
+    ctx.font = `700 ${fs}px "El Messiri", "IBM Plex Sans Arabic", sans-serif`;
     const tw = ctx.measureText('مُذكّر').width;
     // الشارة عاليمين والاسم عشمالها (متل «مُذكّر✓» بالتطبيق بس بالعربي من اليمين)
     const bx = w - m - r, tx = bx - r - fs * .35;
@@ -597,33 +792,30 @@ const CardArt = (() => {
     ctx.beginPath(); ctx.moveTo(cx - half, dy); ctx.lineTo(cx - 9 * u, dy); ctx.moveTo(cx + 9 * u, dy); ctx.lineTo(cx + half, dy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx, dy - 5 * u); ctx.lineTo(cx + 5 * u, dy); ctx.lineTo(cx, dy + 5 * u); ctx.lineTo(cx - 5 * u, dy); ctx.closePath(); ctx.fill();
     for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * (half + 4 * u), dy, 1.6 * u, 0, TAU); ctx.fill(); }
-    if (item.ref) { ctx.font = `500 ${refSize}px "Readex Pro", sans-serif`; ctx.fillText(item.ref, cx, dy + refSize * 2); }
+    if (item.ref) { ctx.font = `500 ${refSize}px "IBM Plex Sans Arabic", sans-serif`; ctx.fillText(item.ref, cx, dy + refSize * 2); }
     // الحقوق جوّا الصورة (طلب صاحب التطبيق، 39): «مُذكّر» وعلامة صح دهبية بالزاوية، متل شريط الحقوق بالتطبيق
-    if (!o.badge) mark(ctx, w, h, st.light, o.kind, u);
-    // شارة مُذكّر (ريلز، ش1): أيقونة التطبيق واسمو بكبسولة تحت الآية، واضحة ومعروفة وبعيدة عن أزرار إنستغرام
-    if (o.badge && o.badge.complete && o.badge.naturalWidth) pill(ctx, st, o.badge, u, cx, Math.min(dy + (item.ref ? refSize * 3.4 : refSize * 2), z.y + z.h + 40 * u));
+    if (o.kind !== 'reels') mark(ctx, w, h, st.light, o.kind, u);
+    // شارة مُذكّر (ريلز، ش1): اسم التطبيق بكبسولة تحت الآية، واضح وبعيد عن أزرار إنستغرام
+    else pill(ctx, st, u, cx, Math.min(dy + (item.ref ? refSize * 3.4 : refSize * 2), z.y + z.h + 40 * u));
     ctx.restore();
   }
-  // الكبسولة: أيقونة التطبيق واسمو، بنص الصورة (cx) وبارتفاع by
-  function pill(ctx, st, badge, u, cx, by) {
-    const bs = 34 * u, pad = 10 * u, gap = 10 * u;
+  // الكبسولة: اسم التطبيق بلا شعار، بنص الصورة (cx) وبارتفاع by
+  function pill(ctx, st, u, cx, by) {
     ctx.save();
-    ctx.font = `700 ${17 * u}px "Noto Kufi Arabic", "Readex Pro", sans-serif`;
-    const tw = ctx.measureText('مُذكّر').width, bw = pad + bs + gap + tw + pad * 1.6, bh = bs + pad * 1.2, bx = cx - bw / 2;
+    ctx.font = `700 ${17 * u}px "El Messiri", "IBM Plex Sans Arabic", sans-serif`;
+    const tw = ctx.measureText('مُذكّر').width, bw = tw + 40 * u, bh = 38 * u, bx = cx - bw / 2;
     ctx.globalAlpha = 1; ctx.fillStyle = st.light ? 'rgba(255,255,255,.78)' : 'rgba(10,20,16,.42)';
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
-    const ix = bx + bw - pad - bs, iy = by + (bh - bs) / 2;
-    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, bs, bs, bs * .24); ctx.clip(); ctx.drawImage(badge, ix, iy, bs, bs); ctx.restore();
-    ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = st.light ? '#1f2d27' : '#ffffff';
-    ctx.fillText('مُذكّر', ix - gap, by + bh / 2 + 1 * u);
+    ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = st.light ? '#1f2d27' : '#ffffff';
+    ctx.fillText('مُذكّر', cx, by + bh / 2 + 1 * u);
     ctx.restore();
   }
   // الحقوق للصور بلا كتابة (خلفية لحالها أو صورة المستخدم، 7 كانون الأول: «ولسا داخل الصور ما حطيت علامة مائية متل الفيديوهات»):
   // نفس «مُذكّر ✓» بالزاوية، وبالريلز كبسولة مُذكّر بمكان آمن بعيد عن أزرار إنستغرام. st: يلي رجّعو draw/photoStyle (فيه light)
-  function stamp(ctx, w, h, st, kind, badge) {
+  function stamp(ctx, w, h, st, kind) {
     const u = Math.min(w, h) / 400;
     ctx.save(); ctx.direction = 'rtl'; ctx.textBaseline = 'alphabetic';
-    if (kind === 'reels' && badge && badge.complete && badge.naturalWidth) pill(ctx, st || {}, badge, u, w / 2, h * .62);
+    if (kind === 'reels') pill(ctx, st || {}, u, w / 2, h * .62);
     else mark(ctx, w, h, !!(st && st.light), kind, u);
     ctx.restore();
   }
@@ -662,5 +854,5 @@ const CardArt = (() => {
     // الظل ورا الكتابة أقوى كل ما كانت الصورة مزحومة أكتر
     return { name: 'صورتك', zone: 'center', layout: best.layout, light, ink: light ? '#1d1b18' : '#ffffff', accent: light ? '#7a5a26' : '#ecca78', scrim: light ? '#ffffff' : '#000000', scrimA: Math.min(.82, Math.max(light ? .55 : .4, .35 + best.busy * 5)) };
   }
-  return { draw, text, stamp, photo, photoGeom, photoStyle, STYLES, ORDER };
+  return { draw, text, stamp, photo, photoGeom, photoStyle, STYLES, ORDER, jasmineFlower, mapleLeaf };
 })();

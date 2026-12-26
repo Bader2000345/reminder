@@ -52,7 +52,6 @@ body.dark-mode .sidebar, html.fx-lite body.dark-mode .sidebar { background:#163a
 .side-link:hover { color:#fff !important; background:rgba(255,255,255,.06) !important; }
 .side-link.active, .side-link.active:hover { color:#0b3d31 !important; background:transparent !important; }
 .nav-pill { background:#f1d48a !important; box-shadow:none !important; }
-.sidebar .brand-logo { background-image:var(--logo-dark) !important; }
 .side-link:focus-visible { outline:2px solid #f1d48a; outline-offset:2px; }
 
 /* ===== ف٢ خلفية الفاتح: عاجي سادة (بلا تدرّج السماء) ===== */

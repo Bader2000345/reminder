@@ -17,7 +17,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&family=Noto+Kufi+Arabic:wght@500;600;700&family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=El+Messiri:wght@600;700&family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 
     <!-- Web App Manifest -->
     <link rel="manifest" href="manifest.json">
@@ -46,12 +46,11 @@
     <link rel="stylesheet" href="assets/css/20-cards.css">
     <link rel="stylesheet" href="assets/css/21-new-look.css">
     <link rel="stylesheet" href="assets/css/22-recite-video.css">
+    <link rel="stylesheet" href="assets/css/23-glass.css">
 </head>
 <body>
 
 <script src="assets/js/preload-theme.js"></script>
-<div class="splash" id="splash" aria-hidden="true"><div class="brand-logo"></div></div>
-<script src="assets/js/splash.js"></script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="khatam" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width=".5"><rect x="18" y="18" width="64" height="64"/><rect x="18" y="18" width="64" height="64" transform="rotate(45 50 50)"/><g transform="translate(50 50) scale(.62) translate(-50 -50)"><rect x="18" y="18" width="64" height="64"/><rect x="18" y="18" width="64" height="64" transform="rotate(45 50 50)"/></g><g transform="translate(50 50) scale(.34) translate(-50 -50)"><rect x="18" y="18" width="64" height="64"/><rect x="18" y="18" width="64" height="64" transform="rotate(45 50 50)"/></g></g></symbol></svg>
 <!-- الخلفية (ج5، الإصدار 15): لون سادة + مشربية بالزاوية وضو ذهبي بيتنفّس (بيبنيهن fx.js) -->
@@ -63,7 +62,7 @@
     <div class="menu-scrim" id="menu-scrim" hidden></div>
     <!-- الدرج (كان الشريط الجانبي/تحت) -->
     <aside class="sidebar" id="app-menu" aria-label="التنقل الرئيسي">
-        <button class="brand-mark" data-target="home" aria-label="مُذكّر – الرئيسية"><span class="brand-logo" role="img" aria-label="شعار مُذكّر"></span></button>
+        <button class="brand-mark" data-target="home" aria-label="مُذكّر – الرئيسية"><span class="brand-name">مُذكّر</span></button>
         <nav class="side-nav">
             <span class="nav-pill" id="nav-pill" aria-hidden="true"></span>
             <button class="side-link active" data-target="home"><small>الرئيسية</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
@@ -85,12 +84,10 @@
         
         <!-- 1. الصفحة الرئيسية -->
         <section id="page-home" class="page-view active-page">
-            <div class="brand-logo home-logo" role="img" aria-label="شعار مُذكّر"></div>
             <!-- الإصدار 30 (معرض الرئيسية): بالمتصفح الرئيسية بتصير صفحة التثبيت بس (install.js بيحط #page-home.is-install).
                  «لاحقًا» بترجّع «يومك»، وبالتطبيق المثبّت ما بتبين أبدًا -->
             <div class="web-hero">
-                <img class="web-logo web-logo-light" src="assets/img/logo-light.webp" alt="مُذكّر" width="380" height="591" decoding="async">
-                <img class="web-logo web-logo-dark" src="assets/img/logo-dark.webp" alt="مُذكّر" width="380" height="591" decoding="async">
+                <h2 class="web-name">مُذكّر</h2>
                 <p>القرآن والأذكار والتذكير، بمكان واحد. مجاني، بلا إعلانات، بلا حساب.</p>
             </div>
             <!-- الإصدار 28 (من «ورشة مُذكّر»): رسالة إلك ← التحية ← زر التسبيح ← سطر الورد ← يوم مميز ← ثبّت التطبيق -->
@@ -172,7 +169,6 @@
             <section class="install-card" data-install-card data-install-box hidden aria-labelledby="install-title">
                 <div class="ic-glow" aria-hidden="true"></div>
                 <div class="ic-head">
-                    <img class="ic-icon" src="assets/img/icon-192.webp" alt="" width="68" height="68" decoding="async">
                     <div class="ic-copy">
                         <span class="ic-kicker">تطبيق مُذكّر</span>
                         <h2 id="install-title">ثبّت مُذكّر على شاشتك الرئيسية</h2>
@@ -1098,7 +1094,6 @@
     <header class="ask-head">
         <button class="ask-icon-btn" id="ask-close" type="button" aria-label="إغلاق المحادثة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="ask-id">
-            <span class="ask-avatar brand-logo" aria-hidden="true"></span>
             <div><h2 id="ask-title">مُذكّر</h2><small class="ask-status" id="ask-status" data-state="online" aria-live="polite"><i></i><span>متصل</span></small></div>
         </div>
         <button class="ask-icon-btn" id="ask-new" type="button" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h8"/><path d="M15.5 4.5l4 4L9 19l-5 1 1-5z"/></svg></button>

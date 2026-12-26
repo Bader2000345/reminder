@@ -15,15 +15,15 @@ const ADHKAR = (typeof GENERAL_ADHKAR_LIST !== 'undefined' && GENERAL_ADHKAR_LIS
     'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'
 ];
 // ← عند كل تحديث: زد هذا الرقم (مع APP_BUILD في assets/js/updates.js و build في version.json)
-const CACHE = 'mudhakkir-v57';
+const CACHE = 'mudhakkir-v58';
 const DATA = 'mudhakkir-data'; // إعدادات التذكير والنسخة المعتمدة (لا تُحذف عند التحديث)
 // ملفات التطبيق التي تُخزَّن (أضف أي ملف جديد هنا)
-const CSS_FILES = ['01-base', '02-reader-and-palette', '03-home-and-wird', '04-brand-and-effects', '05-viewer-reminders-picker', '06-immersive-and-mobile', '07-design', '08-quran-tools', '09-assistant', '10-atmosphere', '11-refresh', '12-pages', '13-mushaf-and-motion', '14-performance', '15-look', '16-layout', '17-mushaf', '19-feedback', '20-cards', '21-new-look', '22-recite-video'].map(n => `./assets/css/${n}.css`);
-const JS_FILES = ['preload-theme', 'splash', 'i18n', 'knowledge', 'core', 'adhkar-viewer', 'theme', 'prefs', 'modals-and-picker', 'wird', 'wird-intro', 'quran-tools', 'offline', 'mushaf', 'reader', 'recite', 'notifications', 'reminders', 'updates', 'install', 'fx', 'tasbih', 'ayat-data', 'home', 'share', 'extras', 'widgets', 'feedback', 'cardart', 'cards', 'video', 'time-context', 'atmosphere', 'motion', 'assistant', 'main'].map(n => `./assets/js/${n}.js`);
+const CSS_FILES = ['01-base', '02-reader-and-palette', '03-home-and-wird', '04-brand-and-effects', '05-viewer-reminders-picker', '06-immersive-and-mobile', '07-design', '08-quran-tools', '09-assistant', '10-atmosphere', '11-refresh', '12-pages', '13-mushaf-and-motion', '14-performance', '15-look', '16-layout', '17-mushaf', '19-feedback', '20-cards', '21-new-look', '22-recite-video', '23-glass'].map(n => `./assets/css/${n}.css`);
+const JS_FILES = ['preload-theme', 'i18n', 'knowledge', 'core', 'adhkar-viewer', 'theme', 'prefs', 'modals-and-picker', 'wird', 'wird-intro', 'quran-tools', 'offline', 'mushaf', 'reader', 'recite', 'notifications', 'reminders', 'updates', 'install', 'fx', 'tasbih', 'ayat-data', 'home', 'share', 'extras', 'widgets', 'feedback', 'cardart', 'cards', 'video', 'time-context', 'atmosphere', 'motion', 'assistant', 'main'].map(n => `./assets/js/${n}.js`);
 // محتوى «شاشة مُذكّر» (نفس محتوى الأدوات برّا التطبيق): بيتخزّن متل ملفات التطبيق حتى تشتغل الشاشة بلا نت
 const DATA_FILES = ['./assets/data/widget-content.json'];
 const CORE = ['./', './index.html', './general-adhkar.js', './adhkar-data.js', './situations-adhkar.js', './manifest.json', ...CSS_FILES, ...JS_FILES, ...DATA_FILES,
-    './assets/img/logo-light.webp', './assets/img/logo-dark.webp', './assets/img/icon-192.webp', './assets/img/icon-192.png', './assets/img/favicon-64.png', './assets/img/badge-96.png'];
+    './assets/img/icon-192.png', './assets/img/favicon-64.png', './assets/img/badge-96.png'];
 // BADGE (الإصدار 31): أيقونة شريط الحالة بأندرويد لازم تكون بيضا على شفاف، لأنو أندرويد بيرسمها بلون واحد من الشفافية بس.
 // قبل كانت favicon-64.png الملوّنة، فكانت تطلع مربّع (شكوى من أندرويد 10).
 const ICON = './assets/img/icon-192.png', BADGE = './assets/img/badge-96.png';
