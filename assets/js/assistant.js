@@ -103,6 +103,7 @@ const Assistant = (() => {
         cards: () => navigateTo('cards'),
         video: () => navigateTo('video'), // الإصدار 36
         quran: () => { navigateTo('quran'); Reader.enter(); },
+        prayer: () => navigateTo('prayer'),
         home: () => navigateTo('home'),
         settings: () => navigateTo('settings'),
         name: () => { navigateTo('settings'); } // خانة الاسم انشالت من الإعدادات

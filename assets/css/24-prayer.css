@@ -1,0 +1,137 @@
+/* =====================================================================
+ * مُذكّر — 24-prayer.css
+ * صفحة «الصلاة» (prayer-page.js) وسطر الصلاة الجاية بالرئيسية (prayer.js).
+ * نفس ألوان 21-new-look.css (--nl-*) وزجاج 23-glass.css (--lg-*). الضباب بس بالمؤثرات الكاملة.
+ * ===================================================================== */
+
+/* ===== سطر الرئيسية ===== */
+html body .pr-line { grid-column:1 / -1; display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:4px 16px; margin:0;
+  background:var(--lg-fill); box-shadow:var(--lg-shadow); border:0; border-radius:999px; color:var(--nl-ink); font-size:14.5px; text-align:start; cursor:pointer; }
+.pr-line > svg { width:20px; height:20px; flex:none; color:var(--nl-ac); }
+.pr-line-t { flex:1; min-width:0; display:flex; align-items:baseline; gap:8px; }
+.pr-line-t b { font-weight:700; }
+.pr-line-t em { margin-inline-start:auto; font-style:normal; font-size:13px; color:var(--nl-mut); font-variant-numeric:tabular-nums; }
+.pr-line:not(.is-set) em { color:var(--nl-ac); font-weight:700; }
+.pr-line [hidden] { display:none; }
+
+/* ===== الصفحة ===== */
+.pr-wait { color:var(--nl-mut); font-size:14.5px; padding:20px 4px; margin:0; }
+.pr-grid, .pr-col { display:grid; gap:var(--gap-card); align-content:start; min-width:0; }
+.pr-card { background:var(--lg-fill); box-shadow:var(--lg-shadow); border-radius:var(--r-card); padding:18px; color:var(--nl-ink); min-width:0; }
+html:not(.fx-lite) .pr-card, html:not(.fx-lite) .pr-line { -webkit-backdrop-filter:var(--lg-blur); backdrop-filter:var(--lg-blur); }
+.pr-card h2 { margin:0; font-size:20px; line-height:1.35; color:var(--nl-ink); }
+.pr-card .primary-button, .pr-card .ghost-button, .pr-set .primary-button { min-height:46px; margin:0; padding:0 20px; font-size:14.5px; }
+.pr-note { margin:0; font-size:12.5px; line-height:1.7; color:var(--nl-mut); }
+.pr-msg { margin:0; font-size:13.5px; line-height:1.7; color:var(--nl-ink); }
+.pr-msg:empty { display:none; }
+.pr-ic { display:inline-grid; place-items:center; flex:none; color:var(--nl-ac); }
+.pr-ic svg { width:20px; height:20px; }
+@media (min-width:900px) { .pr-grid { grid-template-columns:minmax(0, 1.25fr) minmax(300px, 1fr); align-items:start; } }
+
+/* أول مرة */
+.pr-setup { display:grid; justify-items:center; text-align:center; gap:10px; padding:30px 20px 24px; }
+.pr-setup > .pr-ic svg { width:34px; height:34px; }
+.pr-setup p { margin:0; }
+.pr-setup > p:not(.pr-note, .pr-msg) { font-size:14.5px; color:var(--nl-mut); }
+.pr-acts { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:8px 0 4px; }
+
+/* الصلاة الجاية: قوس النهار، والشمس مكانها هلّق */
+.pr-hero { display:grid; gap:4px; justify-items:center; text-align:center; }
+.pr-date { margin:0; display:flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; font-size:13px; color:var(--nl-mut); }
+.pr-arc { width:min(100%, 360px); margin-top:6px; }
+.pr-arc svg { display:block; width:100%; height:auto; overflow:visible; }
+.pr-arc path { fill:none; stroke-linecap:round; }
+.a-line { stroke:color-mix(in srgb, var(--nl-ink) 16%, transparent); stroke-width:2; }
+.a-done { stroke:var(--nl-ac2); stroke-width:3; }
+.a-tick { fill:var(--nl-mut); }
+.a-halo { fill:var(--nl-ac2); opacity:.2; }
+.a-body { fill:var(--nl-ac2); }
+.a-bite { display:none; }
+.is-night .a-done { stroke:var(--nl-mut); opacity:.55; }
+.is-night .a-tick { display:none; }
+.is-night :is(.a-halo, .a-body) { fill:var(--nl-ac); }
+.is-night .a-bite { display:block; fill:var(--nl-card); transform:translate(4px, -3px); }
+.pr-now { margin-top:-58px; display:grid; justify-items:center; }
+.pr-now small { font-size:12.5px; color:var(--nl-mut); }
+.pr-now-l { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; justify-content:center; }
+.pr-now .pr-next { font-size:27px; line-height:1.4; }
+.pr-at { font-size:17px; color:var(--nl-mut); font-variant-numeric:tabular-nums; }
+.pr-left { margin:14px 0 0; padding:7px 18px; border-radius:999px; background:var(--nl-fill); color:var(--nl-fill-ink); font-size:14.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* المكان والقائمة */
+.pr-times { display:grid; gap:10px; padding:10px 10px 16px; }
+.pr-times > .pr-note { padding:0 10px; }
+.pr-place { display:flex; align-items:center; gap:10px; width:100%; min-height:54px; padding:6px 10px; border:0; border-radius:18px; background:transparent; color:var(--nl-ink); text-align:start; cursor:pointer; }
+.pr-place-t { flex:1; min-width:0; display:grid; }
+.pr-place-t b { font-size:15.5px; font-weight:700; line-height:1.45; }
+.pr-place-t small { font-size:12.5px; color:var(--nl-mut); line-height:1.5; }
+.pr-place em { flex:none; font-style:normal; font-size:13px; font-weight:700; color:var(--nl-ac); }
+.pr-list { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.pr-row { display:flex; align-items:center; justify-content:space-between; min-height:46px; padding:0 14px; border-radius:16px; font-size:16px; }
+.pr-row[hidden] { display:none; }
+.pr-row b { font-weight:600; font-variant-numeric:tabular-nums; }
+.pr-row.is-past, .pr-row.is-sun { color:var(--nl-mut); }
+.pr-row.is-sun { font-size:14px; min-height:38px; }
+.pr-row.is-next { background:var(--nl-fill); color:var(--nl-fill-ink); font-weight:700; }
+.pr-row.is-next b { font-weight:700; }
+
+/* زر التسبيح العايم كان يغطّي أوقات الصلاة على الجوال */
+@media (max-width:700px) { body:has(#page-prayer.active-page) .tasbih-fab { opacity:0; pointer-events:none; visibility:hidden; } }
+
+/* ===== القبلة ===== */
+.pr-qibla { display:grid; justify-items:center; text-align:center; gap:8px; }
+.pr-dial { position:relative; width:min(100%, 250px); margin:10px 0 4px; }
+.pr-dial svg { display:block; width:100%; height:auto; }
+.d-face { fill:color-mix(in srgb, var(--nl-bg) 55%, transparent); stroke:var(--nl-line); stroke-width:1.5; transition:stroke .2s; }
+.d-rose { transform-origin:100px 100px; }
+.d-ticks path { stroke:color-mix(in srgb, var(--nl-ink) 30%, transparent); stroke-width:1.5; stroke-linecap:round; }
+.d-letters text { fill:var(--nl-mut); font:600 13px var(--font-main); text-anchor:middle; dominant-baseline:central; }
+.d-letters .d-north { fill:var(--nl-ink); font-weight:700; }
+.d-arrow { fill:var(--nl-ac2); }
+.d-hub { fill:var(--nl-ac2); }
+.d-kaaba { fill:#22261f; stroke:var(--nl-ac2); stroke-width:1.5; }
+.d-band { stroke:var(--nl-ac2); stroke-width:2.5; fill:none; }
+.d-mark { position:absolute; top:-9px; left:50%; width:16px; height:10px; margin-left:-8px; background:var(--nl-ac); clip-path:polygon(0 0, 100% 0, 50% 100%); display:none; }
+.is-live .d-mark { display:block; }
+.is-live .d-rose { will-change:transform; }
+.pr-q-lead { margin:2px 0 4px; font-size:15px; color:var(--nl-ink); }
+.pr-q-deg, .pr-q-km { margin:0; }
+.pr-q-deg { font-size:15px; }
+.pr-q-deg b { font:700 20px var(--title-font); }
+.pr-q-km { font-size:13px; color:var(--nl-mut); }
+.pr-qibla .primary-button { min-height:50px; margin:2px 0 6px; }
+.pr-qibla .pr-note { max-width:38ch; }
+
+/* شاشة «الجوال عالأرض» */
+.qb { position:fixed; inset:0; z-index:10000; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:12px; overflow:auto; text-align:center;
+  padding:calc(env(safe-area-inset-top) + 66px) 20px calc(env(safe-area-inset-bottom) + 20px); background:var(--nl-bg); color:var(--nl-ink); }
+.qb-x { position:absolute; top:calc(env(safe-area-inset-top) + 12px); inset-inline-end:14px; width:46px; height:46px; border:0; border-radius:50%; background:var(--nl-card-2); color:var(--nl-ink); font-size:26px; line-height:1; cursor:pointer; }
+.qb-x:focus-visible { outline:2px solid var(--nl-ac2); outline-offset:2px; }
+.qb-step { margin:0; font:700 17px/1.6 var(--title-font); }
+.qb .pr-dial { flex:none; width:min(86vw, 52vh, 380px); margin:10px 0 6px; }
+.qb .d-face { transition:stroke .2s, stroke-width .2s; }
+.qb.is-lock .d-face { stroke:var(--nl-ac2); stroke-width:7; }
+.qb.is-tilt .pr-dial { opacity:.35; }
+.qb-status { margin:0; min-height:1.6em; font:700 23px/1.6 var(--title-font); }
+.qb.is-lock .qb-status { color:var(--nl-ac); }
+.qb-sub { margin:0; min-height:1.6em; max-width:34ch; font-size:15px; }
+.qb-note { margin:6px 0 0; max-width:36ch; font-size:12.5px; line-height:1.8; color:var(--nl-mut); }
+
+/* ===== لوحة الإعدادات ===== */
+.pr-set, .pr-part { display:grid; gap:12px; min-width:0; }
+.pr-set { gap:18px; padding-top:4px; }
+.pr-set h4 { margin:10px 0 -4px; font:700 15px/1.5 var(--title-font); color:var(--nl-ink); }
+.pr-line2 { display:flex; align-items:center; gap:8px; margin:0; font-size:15.5px; }
+.pr-set .pr-seg { display:flex; background:var(--nl-card-2) !important; border-radius:16px; padding:4px; }
+.pr-set .pr-seg button { flex:1; min-height:44px; border-radius:13px; font-size:14px; color:var(--nl-ink); }
+.pr-field { display:grid; gap:5px; font-size:13px; color:var(--nl-mut); }
+.pr-field select { width:100%; min-height:48px; padding:0 12px; border-radius:14px; font-size:16px; font-weight:500; }
+.pr-offs { border-top:1px solid var(--nl-line); padding-top:4px; }
+.pr-offs summary { min-height:46px; display:flex; align-items:center; font-size:15px; font-weight:700; color:var(--nl-ink); cursor:pointer; list-style:none; }
+.pr-offs summary::-webkit-details-marker { display:none; }
+.pr-offs summary::after { content:""; margin-inline-start:auto; width:8px; height:8px; margin-inline-end:6px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.pr-offs[open] summary::after { transform:rotate(-135deg); }
+.pr-off { display:grid; grid-template-columns:1fr 46px 64px 46px; align-items:center; min-height:52px; font-size:15px; color:var(--nl-ink); }
+.pr-off button { width:46px; height:46px; border:0; border-radius:14px; background:var(--nl-card-2); color:var(--nl-ink); font-size:20px; line-height:1; cursor:pointer; }
+.pr-off output { text-align:center; font-variant-numeric:tabular-nums; }
+:is(.pr-line, .pr-place, .pr-off button, .pr-offs summary):focus-visible { outline:2px solid var(--nl-ac2); outline-offset:2px; }

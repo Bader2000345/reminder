@@ -40,6 +40,7 @@ Install.init();
 Wird.init();
 DayPath.init();
 DailyAyah.init();
+Prayer.init();
 WirdIntro.init();
 WirdReminder.initRow();
 QuranOffline.init();

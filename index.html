@@ -21,7 +21,7 @@
 
     <!-- Web App Manifest -->
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/png" href="assets/img/logo-64.png">
+    <link rel="icon" type="image/png" href="assets/img/mark-64.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
     <!-- التنسيقات: الترتيب مهم (كل ملف يعدّل على ما قبله) -->
@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="assets/css/21-new-look.css">
     <link rel="stylesheet" href="assets/css/22-recite-video.css">
     <link rel="stylesheet" href="assets/css/23-glass.css">
+    <link rel="stylesheet" href="assets/css/24-prayer.css">
 </head>
 <body>
 
@@ -68,6 +69,7 @@
             <button class="side-link active" data-target="home"><small>الرئيسية</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
             <button class="side-link" data-target="adhkar"><small>الأذكار</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h4"/></svg></button>
             <button class="side-link" data-target="quran"><small>القرآن</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg></button>
+            <button class="side-link" data-target="prayer"><small>الصلاة</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4.5 20.5v-6h15v6zM6 14.5c0-4 3.6-4.8 6-8 2.4 3.2 6 4 6 8M12 6.5V3"/><path d="M10 20.5v-1.7a2 2 0 0 1 4 0v1.7"/></svg></button>
             <button class="side-link" data-target="tasbih"><small>التسبيح</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="10" r="6.5" stroke-width="3" stroke-dasharray="0.1 3.4"/><path d="M12 16.5v4.5M10 21h4"/></svg></button>
             <button class="side-link" data-target="my-adhkar"><small>أذكاري</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>
             <i class="side-sep" aria-hidden="true"></i>
@@ -104,6 +106,12 @@
             </header>
 
             <section class="home-dashboard" aria-label="لوحة التحكم اليومية">
+                <!-- سطر «الصلاة الجاية» (prayer.js): سطر واحد بس، وبيفتح صفحة الصلاة. قبل الإعداد بيدعي لاختيار المدينة -->
+                <button class="pr-line" id="pr-line" type="button" data-target="prayer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5v-6h15v6zM6 14.5c0-4 3.6-4.8 6-8 2.4 3.2 6 4 6 8M12 6.5V3"/><path d="M10 20.5v-1.7a2 2 0 0 1 4 0v1.7"/></svg>
+                    <span class="pr-line-t" id="pr-line-empty"><b>مواقيت الصلاة والقبلة</b><em>اختار مدينتك</em></span>
+                    <span class="pr-line-t" id="pr-line-next" data-no-i18n hidden><b id="pr-line-name"></b><span id="pr-line-time"></span><em id="pr-line-left"></em></span>
+                </button>
                 <!-- ر2 «يومك» (الإصدار 30): أربع محطات باليوم، بيكتبها home.js ← DayPath -->
                 <section class="day-path" id="day-path" aria-labelledby="dp-title">
                     <div class="dp-head">
@@ -483,6 +491,18 @@
                         <button class="primary-button" type="submit">حفظ</button>
                     </form>
                 </article>
+                <h2 class="set-sec-t">الصلاة والقبلة</h2>
+                <article class="setting-card prayer-setting" id="prayer-setting">
+                    <div class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5v-6h15v6zM6 14.5c0-4 3.6-4.8 6-8 2.4 3.2 6 4 6 8M12 6.5V3"/><path d="M10 20.5v-1.7a2 2 0 0 1 4 0v1.7"/></svg></div>
+                    <div style="flex:1;">
+                        <h2>مواقيت الصلاة</h2>
+                        <p id="pr-set-status" data-no-i18n></p>
+                    </div>
+                    <div class="backup-actions">
+                        <button class="primary-button" type="button" id="pr-set-open">المكان والمواقيت</button>
+                        <button class="ghost-button nav-btn" type="button" data-target="prayer">صفحة الصلاة ←</button>
+                    </div>
+                </article>
                 <h2 class="set-sec-t">المظهر</h2>
                 <article class="setting-card">
                     <div class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg></div>
@@ -652,6 +672,15 @@
         </section>
 
         <!-- الإصدار 35 (معرض القائمة: ص1): «اصنع» بالقائمة ← بطاقة أو فيديو، كل وحدة بمعاينة -->
+        <!-- الصلاة: المواقيت والقبلة وإعداداتهن. المحتوى بيكتبو prayer-page.js (بيتحمّل أول ما تنفتح الصفحة) -->
+        <section id="page-prayer" class="page-view">
+            <header class="page-header">
+                <div><h1>الصلاة</h1><p class="page-lead">مواقيت اليوم والقبلة</p></div>
+            </header>
+            <p class="pr-wait" id="prayer-wait" role="status" hidden></p>
+            <div id="prayer-root"></div>
+        </section>
+
         <section id="page-make" class="page-view">
             <header class="page-header">
                 <div><h1>اصنع</h1><p class="page-lead">من آية أو ذكر، تشاركها أو تحطّها خلفية</p></div>
@@ -1137,6 +1166,8 @@
 <script src="assets/js/home.js" defer></script>
 <script src="assets/js/share.js" defer></script>
 <script src="assets/js/extras.js" defer></script>
+<script src="assets/js/prayer-times.js" defer></script>
+<script src="assets/js/prayer.js" defer></script>
 <script src="assets/js/widgets.js" defer></script>
 <script src="assets/js/feedback.js" defer></script>
 <script src="assets/js/cardart.js" defer></script>

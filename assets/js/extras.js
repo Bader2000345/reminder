@@ -161,7 +161,7 @@ const WeekLog = (() => {
 const Backup = (() => {
     const $ = id => document.getElementById(id);
     // صفحات المصحف المخزنة (بتتنزّل من جديد) وحالات مؤقتة، ورمز وضع المطوّر (ما بيطلع بأي نسخة احتياطية)
-    const SKIP = /^mudhakkir-(qp1-|push-sent|update-dismissed|mushaf-offline|dev-)/;
+    const SKIP = /^mudhakkir-(qp1-|push-sent|update-dismissed|mushaf-offline|dev-|prayer-loc)/;
     const keys = () => { try { return Object.keys(localStorage).filter(k => k.startsWith('mudhakkir-') && !SKIP.test(k)); } catch (e) { return []; } };
     async function save() {
         const data = {};

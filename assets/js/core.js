@@ -205,7 +205,7 @@ const QuranTabs = (() => {
 })();
 
 // 1. Navigation SPA
-const PAGE_ORDER = ['home', 'adhkar', 'quran', 'tasbih', 'my-adhkar', 'make', 'cards', 'video', 'feedback', 'settings'];
+const PAGE_ORDER = ['home', 'adhkar', 'quran', 'prayer', 'tasbih', 'my-adhkar', 'make', 'cards', 'video', 'feedback', 'settings'];
 // صفحات قديمة صارت جزء من صفحة القرآن: «القراءة الحرة» = زر «افتح المصحف» (روابط المساعد وإشعار الكهف القديمة تبقى شغّالة)
 const PAGE_ALIAS = { 'free-reading': ['quran', 'mushaf'], wird: ['quran', 'wird'] };
 // صفحات جوّا قسم: الرابط تبع القسم بالقائمة بيضل مفعّل عليها (الإصدار 35: «صنع بطاقة» جوّا «اصنع»، والملاحظات إلها رابط لحالها)
@@ -229,6 +229,8 @@ function navigateTo(pageId, tab) {
         if (pageId === 'make' && typeof MakePage !== 'undefined') setTimeout(MakePage.paint, 60);
         // الإصدار 36: صنع الفيديو بيتجهّز أول ما تنفتح صفحتو، وبيوقف إذا طلعت منها
         if (typeof VideoMaker !== 'undefined') { if (pageId === 'video') setTimeout(VideoMaker.show, 60); else if (from === 'video') VideoMaker.hide(); }
+        // الصلاة: الصفحة بتتحمّل أول ما تنفتح، والبوصلة بتوقف لما تطلع منها، وسطر الرئيسية بيتحدّث لما ترجعلها
+        if (typeof Prayer !== 'undefined') Prayer.onNav(pageId, from);
         window.scrollTo({ top: 0, behavior: 'auto' });
         if (pageId === 'quran' && tab) QuranTabs.show(tab);
     };
